@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>這班到底誰在飛？</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#fff;color:#3b3355;font-family:-apple-system,"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif;font-size:17px;line-height:1.5}
+  /* 導覽列和頁尾：index.html跟game.html共用，要改兩邊一起改 */
+  .nav{background:#fff;border-bottom:2px solid #33291F;font-size:16px;line-height:1.5}
+  .nav div{max-width:640px;margin:0 auto;padding:0 20px;display:flex;align-items:stretch}
+  .nav a{display:flex;align-items:center;min-height:52px;padding:4px 12px 0;color:#33291F;text-decoration:none;white-space:nowrap;border-bottom:4px solid transparent}
+  .nav .home{margin-right:auto;padding-left:0;font-weight:700}
+  .nav a[aria-current]{font-weight:700;border-bottom-color:#33291F}
+  .nav a:focus-visible{outline:3px solid #1B62B5;outline-offset:-3px}
+  .foot{margin-top:32px;font-size:16px;line-height:1.5;text-align:center}
+  .foot p{margin:0 0 4px}
+  @media(max-width:480px){.nav div{padding:0 16px}.nav a{padding:4px 8px 0}.nav a:last-child{margin-right:-8px}}
+  @media(max-width:359px){.nav{font-size:15px}.nav div{padding:0 10px}.nav a{padding:4px 6px 0}.nav a:last-child{margin-right:-6px}}
+  main{max-width:640px;margin:0 auto;padding:36px 20px 40px}
+  h1,h2,h3,p{margin:0}
+  h1{font-size:36px;line-height:1.3;text-align:center;margin-bottom:24px;color:#33291F}
+  form{display:flex;gap:10px}
+  input{flex:1;min-width:0;font:inherit;font-size:24px;padding:10px 16px;border:2px solid #E3D8C3;border-radius:14px;color:inherit}
+  input::placeholder{color:#756b90}
+  input:focus{outline:3px solid #F1EADB;border-color:#B8A580}
+  button{font:inherit;min-height:52px;font-size:20px;font-weight:700;padding:0 24px;border:2px solid #33291F;border-radius:14px;background:#33291F;color:#fff;cursor:pointer;white-space:nowrap}
+  button:hover{background:#4D4032}
+  button:focus-visible,a:focus-visible{outline:3px solid #1B62B5;outline-offset:2px}
+  .try{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px;font-size:16px;color:#5f5570}
+  .try button{min-height:44px;padding:0 14px;font-size:17px;background:#fff;color:#33291F;border-color:#E3D8C3}
+  .try button:hover{background:#FFFBF2;border-color:#B8A580}
+  #result{margin-top:24px}
+  .box{background:#f6f2ff;border-radius:16px;padding:18px 20px;text-align:center;font-size:20px}
+  .box b{display:block;color:#4a3a8c}
+  .box small{display:block;margin-top:6px;font-size:16px;color:#5f5570}
+
+  /* 機票 */
+  .ticket{background:#FFFBF2;color:#33291F;border:1.5px solid #E3D5B8;border-radius:20px;overflow:hidden}
+  .bar{display:flex;justify-content:space-between;gap:16px;padding:14px 20px;background:var(--main);color:#fff;border-bottom:5px solid var(--sub)}
+  .bar small{display:block;font-size:16px}
+  .bar b{display:block;font-size:28px;line-height:1.25;letter-spacing:.5px}
+  .bar .dep{text-align:right}
+  .bar .many b{font-size:20px}
+  .route{display:flex;justify-content:center;align-items:center;gap:24px;padding:22px 16px 0;text-align:center}
+  .route b{display:block;font-size:34px;line-height:1.25}
+  .route small{font-size:16px;letter-spacing:3px;margin-right:-3px;color:#75654F}
+  .route svg{width:36px;height:36px;flex:none;color:var(--main)}
+  /* 售票方和執飛方並排 */
+  .pair{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:20px 20px 0;text-align:center}
+  .pair div{padding:12px 8px;border:2px solid var(--c);border-radius:14px;background:#fff}
+  .pair .op{background:var(--c);color:#fff}
+  .pair small{display:block;font-size:16px}
+  .pair b{display:block;font-size:26px;line-height:1.35;color:var(--c)}
+  .pair .op b{color:#fff}
+  .same{padding:12px 20px 20px;text-align:center;font-size:18px;font-weight:700}
+  .tear{position:relative;border-top:2.5px dashed #CDBB97;margin:0 20px}
+  .tear::before,.tear::after{content:"";position:absolute;top:-14px;width:26px;height:26px;border-radius:50%;background:#fff;border:1.5px solid #E3D5B8}
+  .tear::before{left:-34px}
+  .tear::after{right:-34px}
+  /* 該找誰 */
+  .ask{padding:20px}
+  .ask h2{font-size:21px;line-height:1.4;margin-bottom:12px}
+  .ask section{padding:14px 16px;border:2px solid var(--main);border-radius:14px}
+  .ask section+section{margin-top:12px}
+  .ask .fly{background:var(--main);color:#fff}
+  .ask h3{display:flex;align-items:center;gap:8px;font-size:18px;line-height:1.4}
+  .ask svg{width:24px;height:24px;flex:none}
+  .ask b{display:block;margin-top:4px;font-size:24px;line-height:1.35}
+  .ask p{margin-top:4px;font-size:16px}
+  .ask .tip{margin-top:8px;padding:8px 12px;border-radius:10px;background:#F6EBD3}
+  .ask a{display:inline-block;margin-top:6px;padding:4px 0;font-size:16px;color:inherit;text-decoration:underline;text-underline-offset:3px}
+  .unsure{padding:20px;text-align:left}
+  .unsure p{padding:14px 16px;border:2px solid #f2c48a;border-radius:14px;background:#fff3e0;color:#7a4300;font-size:19px;font-weight:700}
+
+  /* 機票下面的說明 */
+  .notes{margin-top:14px;padding:16px 20px;border:1.5px solid #E3D5B8;border-radius:16px;font-size:16px;color:#5f5570}
+  .notes p+p{margin-top:8px}
+  .notes b{color:#3b3355}
+  .notes a{color:#33291F;font-weight:700;text-underline-offset:3px}
+  .notes .link{margin-top:2px}
+  .notes .link a{display:inline-block;padding:4px 0}
+  .warn{color:#7a4300;font-weight:700}
+  .foot{color:#6a5f8a}
+  .foot b{color:#7a4300}
+
+  /* 航班號碼位置提示，查到機票後會自動收起來 */
+  .hint{max-width:400px;margin:24px auto 0;text-align:center}
+  .hint .mini{background:#FFFBF2;color:#33291F;border:1.5px solid #E3D5B8;border-radius:14px;overflow:hidden}
+  .hint .top{display:flex;justify-content:space-between;padding:6px 16px;background:#33291F;color:#fff;font-size:15px}
+  .hint .row{display:flex;justify-content:space-between;align-items:center;padding:16px 18px}
+  .hint .row small{display:block;font-size:15px;color:#75654F}
+  .hint .row b{display:block;font-size:19px;line-height:1.3}
+  .hint .row .no{padding:4px 16px 6px;border:3px solid #D9480F;border-radius:50%}
+  .hint .row .no b{font-size:23px}
+  .hint p{margin:8px 0 0;padding-left:44px;text-align:left;white-space:nowrap;font-size:18px;font-weight:700;color:#B93A08}
+  .hint .note{display:block;margin-top:4px;font-size:15px;color:#75654F}
+  main:has(.ticket) .hint{display:none}
+
+  @media(max-width:480px){
+    main{padding:24px 16px 32px} h1{font-size:29px;margin-bottom:18px}
+    input{font-size:22px;padding:10px 14px} form button{padding:0 18px}
+    .try{gap:6px} .try button{padding:0 10px;font-size:16px}
+    .bar{padding:12px 16px} .bar b{font-size:24px} .bar .many b{font-size:18px} .bar small{font-size:15px}
+    .route{gap:14px;padding-top:18px} .route b{font-size:27px} .route svg{width:30px;height:30px}
+    .pair{gap:10px;padding:16px 14px 0} .pair div{padding:10px 4px} .pair b{font-size:21px} .same{padding:10px 14px 18px;font-size:17px}
+    .ask{padding:18px 14px} .ask h2{font-size:19px} .ask b{font-size:22px} .ask h3{font-size:17px}
+    .unsure{padding:16px 14px} .notes{padding:14px 16px}
+  }
+  @media(max-width:359px){
+    main{padding:20px 10px 28px}
+    .try{font-size:15px;gap:5px} .try button{padding:0 7px;font-size:15px}
+    .route b{font-size:22px} .route svg{width:24px;height:24px} .pair b{font-size:18px} .ask h3{font-size:16px}
+    .hint .row{padding:14px 10px} .hint .row b{font-size:17px} .hint .row .no{padding:4px 12px 6px} .hint .row .no b{font-size:20px} .hint p{font-size:16px;padding-left:14px}
+  }
+  /* 在遊戲的手機畫面裡打開時，不顯示導覽列 */
+  .in-game .nav{display:none}
+</style>
+<script>if (self !== top) document.documentElement.classList.add("in-game");</script>
+</head>
+<body>
+<nav class="nav" aria-label="網站選單"><div><a class="home" href="index.html">這班到底誰在飛？</a><a href="index.html" aria-current="page">查詢航班</a><a href="game.html">玩遊戲</a></div></nav>
+<main>
+  <h1>這班到底誰在飛？</h1>
+  <form id="form">
+    <input id="q" aria-label="航班號碼" placeholder="例如BR2176" autocomplete="off" autocapitalize="characters" spellcheck="false">
+    <button>查詢</button>
+  </form>
+  <div class="try" id="try"><span>試試看</span><button type="button">BR2176</button><button type="button">JL5043</button><button type="button">CX5109</button></div>
+  <div class="hint">
+    <div class="mini" aria-hidden="true">
+      <div class="top"><span>機票</span><span>松山 → 羽田</span></div>
+      <div class="row"><div class="no"><small>航班</small><b>BR2176</b></div><div><small>起飛</small><b>13:30</b></div><div><small>座位</small><b>12A</b></div></div>
+    </div>
+    <p>↑ 航班號碼在這裡，例如BR2176</p>
+    <small class="note">示意圖，實際位置依各航空公司機票而異</small>
+  </div>
+  <div id="result" aria-live="polite"><div class="box">輸入機票上的航班號碼，看看實際是誰在飛</div></div>
+  <footer class="foot"><div id="info"></div><p>學生專題作品，非航空公司官方網站</p><p>實際處理方式以各航空公司規定為準</p></footer>
+</main>
+<script>
+// times每筆是[起飛時間, 飛行日, 開始日, 結束日, 是否有些週不照這個時間飛]
+// 桃園：data/tpe_daily/的機場資料，用機型判斷執飛方，no是空的代表無法確認，day是這組資料最後抓取的日期
+// air是1代表交通部班表沒有這班，起飛時間取自機場資料
+// ===== 桃園資料開始（由update_index.py產生，不要手動改）=====
+const TPE_FETCHED = "2026-12-27", TPE_PLAN = "2026-12-22"; // 機場資料、交通部班表實際抓取的日期
+const TPE = [
+  {"no":"NZ78","from":"TPE","to":"AKL","codes":["BR3398"],"times":[["18:45","二四六","2026-12-22","2026-12-26",0],["20:25","日","2026-12-27","2026-12-27",0]],"src":"type","day":"2026-12-27","air":1},
+  {"no":"KL808","from":"TPE","to":"AMS","codes":["AF5135","CI9387"],"times":[["00:50","二四六日","2026-12-22","2027-03-28",1]],"src":"type","day":"2026-12-27"},
+  {"no":"CI73","from":"TPE","to":"AMS","codes":["KL210","UX3000"],"times":[["22:40","四","2026-12-24","2026-12-24",0],["23:15","二日","2026-12-22","2026-12-27",0]],"src":"type","day":"2026-12-27","air":1},
+  {"no":"BR122","from":"TPE","to":"AOJ","codes":["NZ4946","TG6296","TK9541"],"times":[["09:55","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"EY899","from":"TPE","to":"AUH","codes":["JX7301"],"times":[["18:30","一二三四五六日","2026-12-21","2027-03-27",1]],"src":"type","day":"2026-12-27"},
+  {"no":"CI833","from":"TPE","to":"BKK","codes":["PG4900"],"times":[["07:10","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"BR75","from":"TPE","to":"BKK","codes":["AI7055","TG6305"],"times":[["07:40","二四六","2026-12-22","2026-12-26",0]],"src":"type","day":"2026-12-27","air":1},
+  {"no":"TG637","from":"TPE","to":"BKK","codes":["BR2219"],"times":[["07:55","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"BR67","from":"TPE","to":"BKK","codes":["AI7053","TG6303"],"times":[["08:05","一二三四六日","2026-12-21","2026-12-27",0]],"src":"type","day":"2026-12-27","air":1},
+  {"no":"BR211","from":"TPE","to":"BKK","codes":["AI7051","TG6315"],"times":[["08:25","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"BR201","from":"TPE","to":"BKK","codes":["AI7065","TG6317"],"times":[["09:45","一三四六","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"CI831","from":"TPE","to":"BKK","codes":["PG4910"],"times":[["10:05","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"CI835","from":"TPE","to":"BKK","codes":["PG4902"],"times":[["13:50","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"TG633","from":"TPE","to":"BKK","codes":["BR2221","TK8375"],"times":[["13:55","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"TG635","from":"TPE","to":"BKK","codes":["BR2217","LH9729"],"times":[["18:50","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"BR205","from":"TPE","to":"BKK","codes":["AI7063","TG6307","TK9458"],"times":[["20:45","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"BR61","from":"TPE","to":"BKK","codes":["AI7061","TG6313","TK9473"],"times":[["22:30","一二四六","2026-12-21","2026-12-26",0]],"src":"type","day":"2026-12-27","air":1},
+  {"no":"CI837","from":"TPE","to":"BKK","codes":["PG4906"],"times":[["22:30","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"BR325","from":"TPE","to":"BNE","codes":["TG6292"],"times":[["09:30","一四六","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"CI53","from":"TPE","to":"BNE","codes":["QF8726"],"times":[["23:55","一三四六日","2026-12-21","2026-12-27",0]],"src":"type","day":"2026-12-27","air":1},
+  {"no":"BI452","from":"TPE","to":"BWN","codes":["CI9504"],"times":[["13:40","日","2026-12-27","2027-03-21",0],["14:15","二四","2026-12-22","2027-03-25",0],["15:00","五","2026-12-25","2027-03-26",0]],"src":"type","day":"2026-12-27"},
+  {"no":"BR707","from":"TPE","to":"CAN","codes":["HU8122"],"times":[["08:10","一五日","2026-12-21","2027-03-26",0]],"src":"type","day":"2026-12-27"},
+  {"no":"HU7982","from":"TPE","to":"CAN","codes":["BR2721"],"times":[["12:00","二四六","2026-12-22","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"CI521","from":"TPE","to":"CAN","codes":["CZ7971"],"times":[["14:05","一二四五六","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"CZ3098","from":"TPE","to":"CAN","codes":["CI8521"],"times":[["15:30","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"CI705","from":"TPE","to":"CEB","codes":["PR3303"],"times":[["08:05","一二四六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"CI761","from":"TPE","to":"CGK","codes":["QF8744"],"times":[["09:10","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"CZ3024","from":"TPE","to":"CGO","codes":["AE5993"],"times":[["12:25","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"CA410","from":"TPE","to":"CKG","codes":["B77001"],"times":[["19:25","二三五六日","2026-12-22","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"CI851","from":"TPE","to":"CNX","codes":["PG4908"],"times":[["07:20","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"BR257","from":"TPE","to":"CNX","codes":["TG6323","TK9467"],"times":[["07:30","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"BR166","from":"TPE","to":"CTS","codes":["NH5838","NZ4924","TG6366"],"times":[["06:15","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"CI130","from":"TPE","to":"CTS","codes":["JL5100","KL4978"],"times":[["08:35","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"JX850","from":"TPE","to":"CTS","codes":["EY5165"],"times":[["09:15","三五日","2026-12-23","2027-03-26",0],["09:20","一二四六","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"BR116","from":"TPE","to":"CTS","codes":["NH5816","NZ4908","TG6336","TK9450"],"times":[["09:30","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"TR892","from":"TPE","to":"CTS","codes":["SQ8384"],"times":[["12:15","一二三四五六","2026-12-21","2027-03-27",0],["12:20","日","2026-12-27","2027-03-21",0]],"src":"type","day":"2026-12-27"},
+  {"no":"BR765","from":"TPE","to":"CTU","codes":["CA5526"],"times":[["14:20","一五","2026-12-21","2027-03-26",0]],"src":"type","day":"2026-12-22"},
+  {"no":"CA418","from":"TPE","to":"CTU","codes":["BR2769"],"times":[["18:55","二四六日","2026-12-22","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"CI787","from":"TPE","to":"DAD","codes":["VN3589"],"times":[["07:20","三四六","2026-12-23","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"BR383","from":"TPE","to":"DAD","codes":["TK9411"],"times":[["09:45","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"CI789","from":"TPE","to":"DAD","codes":["VN3591"],"times":[["14:30","一二五日","2026-12-21","2027-03-26",0]],"src":"type","day":"2026-12-27"},
+  {"no":"BR367","from":"TPE","to":"DEL","codes":["AI7050"],"times":[["11:00","二三五六日","2026-12-22","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"BR50","from":"TPE","to":"DFW","codes":["AV4515","TG6326"],"times":[["19:45","一二三四六日","2026-12-21","2026-12-27",0]],"src":"type","day":"2026-12-27","air":1},
+  {"no":"CI771","from":"TPE","to":"DPS","codes":["QF8746"],"times":[["09:10","一二三四五六日","2026-12-21","2027-03-27",1]],"src":"type","day":"2026-12-27"},
+  {"no":"MF880","from":"TPE","to":"FOC","codes":["AE5109"],"times":[["11:25","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"CI110","from":"TPE","to":"FUK","codes":["JL5126"],"times":[["06:50","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"BR106","from":"TPE","to":"FUK","codes":["NH5802","NZ4906","TG6362"],"times":[["08:00","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"BR104","from":"TPE","to":"FUK","codes":["TG6324"],"times":[["12:35","二","2026-12-22","2027-03-23",0],["13:40","五","2026-12-25","2027-03-26",0]],"src":"type","day":"2026-12-22"},
+  {"no":"CI128","from":"TPE","to":"FUK","codes":["JL5174","KL4971"],"times":[["14:15","二五","2026-12-22","2027-03-26",0]],"src":"type","day":"2026-12-22"},
+  {"no":"JX840","from":"TPE","to":"FUK","codes":["EY5167"],"times":[["14:45","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"BR102","from":"TPE","to":"FUK","codes":["NZ4902","TG6282","TK9452"],"times":[["16:25","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"CI116","from":"TPE","to":"FUK","codes":["BI3503","JL5128","KL4988","MH5595"],"times":[["16:25","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"VN579","from":"TPE","to":"HAN","codes":["CI9123"],"times":[["07:35","一二三四五六日","2026-12-21","2027-03-28",0]],"src":"type","day":"2026-12-27"},
+  {"no":"CI791","from":"TPE","to":"HAN","codes":["VN3585"],"times":[["08:15","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"CI793","from":"TPE","to":"HAN","codes":["AF4163"],"times":[["14:10","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"BR385","from":"TPE","to":"HAN","codes":["TK9474"],"times":[["14:50","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"CA150","from":"TPE","to":"HGH","codes":["BR2772"],"times":[["12:30","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"BR758","from":"TPE","to":"HGH","codes":["CA5528"],"times":[["16:25","三五日","2026-12-23","2027-03-26",0],["18:15","二六","2026-12-22","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"CI112","from":"TPE","to":"HIJ","codes":["JL5110","KL4976"],"times":[["06:55","二四","2026-12-24","2027-03-25",1],["07:00","二","2026-12-22","2027-03-23",1],["07:10","三五日","2026-12-23","2027-03-26",0],["07:50","六","2026-12-26","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"JX860","from":"TPE","to":"HKD","codes":["EY5169"],"times":[["11:55","日","2026-12-27","2027-03-21",0],["12:00","一二三四五六","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"BR891","from":"TPE","to":"HKG","codes":["HX1819"],"times":[["07:00","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"BR851","from":"TPE","to":"HKG","codes":["HX1821"],"times":[["08:10","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"BR867","from":"TPE","to":"HKG","codes":["HX1823"],"times":[["09:50","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"HX253","from":"TPE","to":"HKG","codes":["BR2897"],"times":[["11:45","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"web","day":"2026-12-27"},
+  {"no":"BR869","from":"TPE","to":"HKG","codes":["HX1825"],"times":[["12:25","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"HX263","from":"TPE","to":"HKG","codes":["BR2899"],"times":[["16:05","一","2026-12-28","2027-03-22",0],["16:15","日","2026-12-27","2027-03-21",0],["16:30","二三四五六","2026-12-22","2027-03-27",1]],"src":"web","day":"2026-12-27"},
+  {"no":"BR871","from":"TPE","to":"HKG","codes":["HX1831"],"times":[["16:35","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"BR857","from":"TPE","to":"HKG","codes":["HX1833"],"times":[["18:10","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"BR809","from":"TPE","to":"HKG","codes":["HX1835"],"times":[["19:00","一二四五","2026-12-21","2027-03-26",0]],"src":"type","day":"2026-12-24"},
+  {"no":"HX261","from":"TPE","to":"HKG","codes":["BR2895"],"times":[["19:20","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"web","day":"2026-12-27"},
+  {"no":"HX283","from":"TPE","to":"HKG","codes":["BR2891"],"times":[["21:40","一二三四五六日","2026-12-21","2027-03-27",1]],"src":"web","day":"2026-12-27"},
+  {"no":"BR4","from":"TPE","to":"IAD","codes":["AV4517","TG6284"],"times":[["19:30","一三六","2026-12-21","2026-12-26",0]],"src":"type","day":"2026-12-27","air":1},
+  {"no":"BR52","from":"TPE","to":"IAH","codes":["AV4513","TG6264"],"times":[["21:20","一二三四六日","2026-12-21","2026-12-27",0]],"src":"type","day":"2026-12-27","air":1},
+  {"no":"BR170","from":"TPE","to":"ICN","codes":["AC6535","B77028","LO5348","NZ4926","TG6396"],"times":[["07:05","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"CI160","from":"TPE","to":"ICN","codes":["AF4161","DL7717","KE5692"],"times":[["07:50","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"KE2026","from":"TPE","to":"ICN","codes":["CI9064","DL7776"],"times":[["12:25","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"LJ172","from":"TPE","to":"ICN","codes":["KE5760"],"times":[["12:40","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"BR160","from":"TPE","to":"ICN","codes":["B77026","NZ4922","TG6392","TK9547"],"times":[["15:15","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"CI162","from":"TPE","to":"ICN","codes":["DL7719","KE5694"],"times":[["15:40","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"TR872","from":"TPE","to":"ICN","codes":["SQ8528"],"times":[["18:10","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"KE2030","from":"TPE","to":"ICN","codes":["CI9066","DL7778"],"times":[["19:25","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"TK125","from":"TPE","to":"IST","codes":["BR3501"],"times":[["10:15","一三","2026-12-23","2027-03-24",0],["11:00","六","2026-12-26","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"TK25","from":"TPE","to":"IST","codes":["BR3503"],"times":[["22:00","一二三四日","2026-12-21","2026-12-27",0]],"src":"type","day":"2026-12-27","air":1},
+  {"no":"CI12","from":"TPE","to":"JFK","codes":["VN3008"],"times":[["17:35","二四六日","2026-12-22","2026-12-27",0]],"src":"type","day":"2026-12-27","air":1},
+  {"no":"BR32","from":"TPE","to":"JFK","codes":["AV4511","CM8017","TG6266"],"times":[["19:20","一二三四六日","2026-12-21","2026-12-27",0]],"src":"type","day":"2026-12-27","air":1},
+  {"no":"BR178","from":"TPE","to":"KIX","codes":["NH5834","NZ4928","TG6354"],"times":[["06:30","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"JX820","from":"TPE","to":"KIX","codes":["EY5172"],"times":[["07:40","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"CI156","from":"TPE","to":"KIX","codes":["JL5102"],"times":[["08:10","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"BR132","from":"TPE","to":"KIX","codes":["NH5812","NZ4914","TG6356"],"times":[["08:30","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"JX822","from":"TPE","to":"KIX","codes":["EY5173"],"times":[["09:20","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"CI152","from":"TPE","to":"KIX","codes":["JL5104"],"times":[["09:45","二三四五六日","2026-12-22","2027-03-27",0],["09:50","一","2026-12-28","2027-03-22",0]],"src":"type","day":"2026-12-27"},
+  {"no":"BR130","from":"TPE","to":"KIX","codes":["NH5828","NZ4912","TG6342","TK9538"],"times":[["13:30","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"CI172","from":"TPE","to":"KIX","codes":["JL5106"],"times":[["14:20","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"CI394","from":"TPE","to":"KMJ","codes":["JL5108"],"times":[["05:50","三六","2026-12-23","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"JX846","from":"TPE","to":"KMJ","codes":["EY5175"],"times":[["07:30","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"CI194","from":"TPE","to":"KMJ","codes":["JL5172"],"times":[["14:30","一二四五日","2026-12-21","2027-03-26",0]],"src":"type","day":"2026-12-27"},
+  {"no":"BR158","from":"TPE","to":"KMQ","codes":["NH5820","NZ4920","TG6376","TK9543"],"times":[["06:35","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"CI118","from":"TPE","to":"KOJ","codes":["JL5132"],"times":[["08:25","二四六","2026-12-22","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"BR217","from":"TPE","to":"KUL","codes":["TK9457"],"times":[["07:00","三五日","2026-12-23","2027-03-26",0]],"src":"type","day":"2026-12-27"},
+  {"no":"CI721","from":"TPE","to":"KUL","codes":["MH5601"],"times":[["08:30","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"BR227","from":"TPE","to":"KUL","codes":["TK9457"],"times":[["09:20","一二四六","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"MH367","from":"TPE","to":"KUL","codes":["CI9425"],"times":[["15:10","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"BR6","from":"TPE","to":"LAX","codes":["AV4505","CM8006","TG6242"],"times":[["11:20","一二三四六日","2026-12-21","2026-12-27",0]],"src":"type","day":"2026-12-27","air":1},
+  {"no":"BR12","from":"TPE","to":"LAX","codes":["AV4503","CM8008","TG6244"],"times":[["19:40","一二三四六日","2026-12-21","2026-12-27",0]],"src":"type","day":"2026-12-27","air":1},
+  {"no":"JX2","from":"TPE","to":"LAX","codes":["AA8362","AS7214"],"times":[["23:40","一二三四六日","2026-12-21","2026-12-27",0]],"src":"type","day":"2026-12-27","air":1},
+  {"no":"CI8","from":"TPE","to":"LAX","codes":["DL7721","VN3002"],"times":[["23:50","一二三四六日","2026-12-21","2026-12-27",0]],"src":"type","day":"2026-12-27","air":1},
+  {"no":"BR16","from":"TPE","to":"LAX","codes":["AV4501","CM8010","TG6246"],"times":[["23:55","一二三四六日","2026-12-21","2026-12-27",0]],"src":"type","day":"2026-12-27","air":1},
+  {"no":"CI57","from":"TPE","to":"MEL","codes":["QF8728"],"times":[["23:45","一二三四六","2026-12-21","2026-12-26",0]],"src":"type","day":"2026-12-27","air":1},
+  {"no":"BR801","from":"TPE","to":"MFM","codes":["NX3001"],"times":[["10:00","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"NX631","from":"TPE","to":"MFM","codes":["BR2901"],"times":[["10:35","一二三四五六日","2026-12-21","2027-03-27",1]],"src":"type","day":"2026-12-27"},
+  {"no":"NX611","from":"TPE","to":"MFM","codes":["BR2903"],"times":[["14:40","一二三四五六日","2026-12-21","2027-03-27",1]],"src":"type","day":"2026-12-27"},
+  {"no":"BR805","from":"TPE","to":"MFM","codes":["NX3005"],"times":[["16:30","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"NX615","from":"TPE","to":"MFM","codes":["BR2905"],"times":[["20:10","一二三四五六日","2026-12-21","2027-03-27",1]],"src":"type","day":"2026-12-27"},
+  {"no":"NX621","from":"TPE","to":"MFM","codes":["BR2907"],"times":[["21:25","一四","2026-12-24","2027-03-25",1],["21:30","二三五六日","2026-12-22","2027-03-26",1]],"src":"type","day":"2026-12-27"},
+  {"no":"CI701","from":"TPE","to":"MNL","codes":["PR3191"],"times":[["07:35","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"PR891","from":"TPE","to":"MNL","codes":["CI9807"],"times":[["10:10","一二三四五六日","2026-12-21","2027-03-27",1]],"src":"type","day":"2026-12-27"},
+  {"no":"CI703","from":"TPE","to":"MNL","codes":["PR3193"],"times":[["14:35","四","2026-12-24","2027-03-25",0],["14:45","一二三六","2026-12-21","2027-03-27",0],["14:50","五日","2026-12-25","2027-03-26",0]],"src":"type","day":"2026-12-27"},
+  {"no":"KL807","from":"TPE","to":"MNL","codes":["AF8414"],"times":[["17:20","一三五六","2026-12-21","2027-03-27",1]],"src":"type","day":"2026-12-24"},
+  {"no":"PR895","from":"TPE","to":"MNL","codes":["CI9801"],"times":[["21:55","一二三四五六日","2026-12-21","2027-03-27",1]],"src":"type","day":"2026-12-27"},
+  {"no":"BR110","from":"TPE","to":"MYJ","codes":["NH6611","NZ4942","TG6294","TK9545"],"times":[["06:25","三四日","2026-12-23","2027-03-25",0]],"src":"type","day":"2026-12-27"},
+  {"no":"MU2010","from":"TPE","to":"NGB","codes":["AE5003"],"times":[["17:10","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"CI154","from":"TPE","to":"NGO","codes":["JL5112","KL4984"],"times":[["07:40","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"JX838","from":"TPE","to":"NGO","codes":["EY5181"],"times":[["14:55","一二三四五六日","2026-12-22","2027-03-27",1],["15:25","一","2026-12-28","2026-12-28",0],["15:30","三四五","2026-12-23","2026-12-31",0]],"src":"type","day":"2026-12-27"},
+  {"no":"JL8670","from":"TPE","to":"NGO","codes":["CI8340"],"times":[["15:50","二三四六日","2026-12-22","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"CI150","from":"TPE","to":"NGO","codes":["JL5114","KL4998","MH5618"],"times":[["17:15","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"MU2982","from":"TPE","to":"NKG","codes":["AE5007"],"times":[["10:50","一","2026-12-28","2027-03-22",0]],"src":"type","day":"2026-12-22"},
+  {"no":"MU5002","from":"TPE","to":"NKG","codes":["AE5001"],"times":[["17:25","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"TR866","from":"TPE","to":"NRT","codes":["SQ8646"],"times":[["06:50","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"BR184","from":"TPE","to":"NRT","codes":["AC6536","NH5850","NZ4944","TG6364"],"times":[["07:55","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"BR198","from":"TPE","to":"NRT","codes":["AC6543","LO5344","NH5808","NZ4934","TG6346"],"times":[["08:50","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"CI100","from":"TPE","to":"NRT","codes":["JL5046"],"times":[["09:30","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"JL802","from":"TPE","to":"NRT","codes":["AA8424","CI9902","MH9796"],"times":[["10:40","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"CI104","from":"TPE","to":"NRT","codes":["JL5176","QF8738"],"times":[["12:35","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"CI108","from":"TPE","to":"NRT","codes":["JL5048","QF8740"],"times":[["14:25","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"TR874","from":"TPE","to":"NRT","codes":["SQ8522"],"times":[["14:25","三四五六日","2026-12-23","2027-03-27",0],["14:30","一二","2026-12-21","2027-03-23",0]],"src":"type","day":"2026-12-27"},
+  {"no":"BR196","from":"TPE","to":"NRT","codes":["LO5342","NH5806","NZ4932","TG6352","TK9408"],"times":[["15:20","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"CI106","from":"TPE","to":"NRT","codes":["JL5040"],"times":[["16:25","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"BR112","from":"TPE","to":"OKA","codes":["NH5836","NZ4907","TG6332","TK9454"],"times":[["06:55","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"CI120","from":"TPE","to":"OKA","codes":["JL5134","KL4997","MH5604"],"times":[["08:15","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"JX870","from":"TPE","to":"OKA","codes":["EY5183"],"times":[["11:40","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"CI122","from":"TPE","to":"OKA","codes":["BI3501","JL5136","KL4980","MH5596"],"times":[["16:45","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"BR186","from":"TPE","to":"OKA","codes":["NH5810","NZ4904","TG6334","TK9455"],"times":[["16:50","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"JX10","from":"TPE","to":"ONT","codes":["AA8364"],"times":[["20:30","一二三六","2026-12-21","2026-12-26",0]],"src":"type","day":"2026-12-27","air":1},
+  {"no":"BR56","from":"TPE","to":"ORD","codes":["AV4519","CM8018","TG6272"],"times":[["20:00","一二三四六日","2026-12-21","2026-12-27",0]],"src":"type","day":"2026-12-27","air":1},
+  {"no":"BR716","from":"TPE","to":"PEK","codes":["CA5516"],"times":[["09:05","二四六","2026-12-22","2027-03-27",0],["15:00","三日","2026-12-23","2027-03-24",0],["16:00","一五","2026-12-21","2027-03-26",0]],"src":"type","day":"2026-12-27"},
+  {"no":"CA186","from":"TPE","to":"PEK","codes":["BR2762"],"times":[["13:15","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"CA190","from":"TPE","to":"PEK","codes":["BR2766"],"times":[["18:45","二四六日","2026-12-22","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"CI731","from":"TPE","to":"PEN","codes":["DL7723","MH5599"],"times":[["09:30","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"JX26","from":"TPE","to":"PHX","codes":["AA8368"],"times":[["20:45","一二四六日","2026-12-21","2026-12-27",0]],"src":"type","day":"2026-12-27","air":1},
+  {"no":"LJ578","from":"TPE","to":"PUS","codes":["KE5732"],"times":[["02:40","一二三四五六日","2026-12-21","2027-03-28",0]],"src":"type","day":"2026-12-27"},
+  {"no":"CI188","from":"TPE","to":"PUS","codes":["KE5696","KL4994"],"times":[["07:25","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"BR164","from":"TPE","to":"PUS","codes":["NZ4940"],"times":[["14:25","二","2026-12-22","2027-03-23",0],["14:30","一三四五","2026-12-21","2027-03-26",0],["15:00","六日","2026-12-26","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"CI186","from":"TPE","to":"PUS","codes":["KE5698","KL4974","MH5602"],"times":[["15:40","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"KE2086","from":"TPE","to":"PUS","codes":["CI9698"],"times":[["17:30","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"CI501","from":"TPE","to":"PVG","codes":["CZ7973","MU8901"],"times":[["08:50","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"BR712","from":"TPE","to":"PVG","codes":["B77016","CA5512","HO3182"],"times":[["09:50","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"CA192","from":"TPE","to":"PVG","codes":["B77008","BR2786"],"times":[["10:50","日","2026-12-27","2027-03-21",0]],"src":"type","day":"2026-12-27"},
+  {"no":"HO1310","from":"TPE","to":"PVG","codes":["BR2732","MU3980"],"times":[["12:50","一二四五日","2026-12-21","2027-03-26",0]],"src":"type","day":"2026-12-27"},
+  {"no":"MU5008","from":"TPE","to":"PVG","codes":["CI8001"],"times":[["15:00","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"CA196","from":"TPE","to":"PVG","codes":["B77010","BR2782"],"times":[["15:05","一二三四五六","2026-12-21","2027-03-27",0],["17:50","日","2026-12-27","2027-03-21",0]],"src":"type","day":"2026-12-27"},
+  {"no":"BR722","from":"TPE","to":"PVG","codes":["B77018","CA5522","HO3188"],"times":[["16:30","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"CI503","from":"TPE","to":"PVG","codes":["CZ7975","MU8903"],"times":[["16:35","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"MU5006","from":"TPE","to":"PVG","codes":["CI8003","HO3506"],"times":[["18:40","一三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"CZ3096","from":"TPE","to":"PVG","codes":["CI8501"],"times":[["19:10","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"BR118","from":"TPE","to":"SDJ","codes":["NH5818","NZ4910","TG6372","TK9464"],"times":[["10:15","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"JX862","from":"TPE","to":"SDJ","codes":["EY5185"],"times":[["11:50","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"JX32","from":"TPE","to":"SEA","codes":["AA8370","AS7210"],"times":[["20:30","一二三四六日","2026-12-21","2026-12-27",0]],"src":"type","day":"2026-12-27","air":1},
+  {"no":"BR24","from":"TPE","to":"SEA","codes":["TG6240"],"times":[["23:00","二四六","2026-12-22","2026-12-26",0]],"src":"type","day":"2026-12-27","air":1},
+  {"no":"CI22","from":"TPE","to":"SEA","codes":["VN3006"],"times":[["23:35","一二四六日","2026-12-21","2026-12-27",0]],"src":"type","day":"2026-12-27","air":1},
+  {"no":"BR26","from":"TPE","to":"SEA","codes":["TG6262"],"times":[["23:40","一二三四六日","2026-12-21","2026-12-27",0]],"src":"type","day":"2026-12-27","air":1},
+  {"no":"JX12","from":"TPE","to":"SFO","codes":["AA8366","AS7218"],"times":[["00:05","一二三四六日","2026-12-21","2026-12-27",0]],"src":"type","day":"2026-12-27","air":1},
+  {"no":"BR8","from":"TPE","to":"SFO","codes":["TG6256"],"times":[["11:30","一二三四六日","2026-12-21","2026-12-27",0]],"src":"type","day":"2026-12-27","air":1},
+  {"no":"BR18","from":"TPE","to":"SFO","codes":["AV4509","CM8011","TG6252"],"times":[["19:50","一二三四六日","2026-12-21","2026-12-27",0]],"src":"type","day":"2026-12-27","air":1},
+  {"no":"BR28","from":"TPE","to":"SFO","codes":["AV4507","CM8013","TG6254"],"times":[["23:30","一二三四六日","2026-12-21","2026-12-27",0]],"src":"type","day":"2026-12-27","air":1},
+  {"no":"CI4","from":"TPE","to":"SFO","codes":["DL7725"],"times":[["23:45","一二三四六日","2026-12-21","2026-12-27",0]],"src":"type","day":"2026-12-27","air":1},
+  {"no":"CI781","from":"TPE","to":"SGN","codes":["VN3581"],"times":[["07:25","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"VN571","from":"TPE","to":"SGN","codes":["CI9571"],"times":[["07:45","一二三四五六日","2026-12-21","2027-03-28",0]],"src":"type","day":"2026-12-27"},
+  {"no":"CI783","from":"TPE","to":"SGN","codes":["VN3583"],"times":[["13:35","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"BR381","from":"TPE","to":"SGN","codes":["TK9469"],"times":[["19:30","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"TR875","from":"TPE","to":"SIN","codes":["SQ8523"],"times":[["00:10","一二四五日","2026-12-21","2027-03-28",0],["00:15","三六","2026-12-23","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"TR873","from":"TPE","to":"SIN","codes":["SQ8529"],"times":[["01:50","一二三四五六日","2026-12-22","2027-03-28",0]],"src":"type","day":"2026-12-27"},
+  {"no":"BR225","from":"TPE","to":"SIN","codes":["AI7057","SQ5805"],"times":[["07:25","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"CI753","from":"TPE","to":"SIN","codes":["QF8742"],"times":[["08:20","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"BR215","from":"TPE","to":"SIN","codes":["AI7059","SQ5803"],"times":[["09:35","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"SQ877","from":"TPE","to":"SIN","codes":["BR2201"],"times":[["14:10","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"TR867","from":"TPE","to":"SIN","codes":["SQ8647"],"times":[["16:15","四日","2026-12-24","2027-03-25",0],["16:40","一二三五六","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"SQ879","from":"TPE","to":"SIN","codes":["BR2203"],"times":[["17:35","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"TR893","from":"TPE","to":"SIN","codes":["SQ8385"],"times":[["23:10","二","2026-12-22","2027-03-23",0],["23:20","一三四六日","2026-12-21","2027-03-27",0],["23:25","五","2026-12-25","2027-03-26",0]],"src":"type","day":"2026-12-27"},
+  {"no":"CI51","from":"TPE","to":"SYD","codes":["KL4991","QF8730"],"times":[["23:50","一二三四六日","2026-12-21","2026-12-27",0]],"src":"type","day":"2026-12-27","air":1},
+  {"no":"ZH9072","from":"TPE","to":"SZX","codes":["B77155"],"times":[["12:30","日","2026-12-27","2027-03-21",0]],"src":"type","day":"2026-12-27"},
+  {"no":"CZ3088","from":"TPE","to":"SZX","codes":["CI8527"],"times":[["13:40","一三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"CI527","from":"TPE","to":"SZX","codes":["CZ7977"],"times":[["15:30","一三四五日","2026-12-21","2027-03-26",0]],"src":"type","day":"2026-12-27"},
+  {"no":"B7187","from":"TPE","to":"SZX","codes":["ZH3402"],"times":[["16:25","一二四五日","2026-12-28","2027-03-26",0]],"src":"type","day":"2026-12-27"},
+  {"no":"ZH9074","from":"TPE","to":"SZX","codes":["B77151"],"times":[["17:35","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"CI178","from":"TPE","to":"TAK","codes":["JL5124","KL4985"],"times":[["14:30","一二三四六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"SC4086","from":"TPE","to":"TAO","codes":["B77108"],"times":[["16:45","二五日","2026-12-22","2027-03-26",0]],"src":"type","day":"2026-12-27"},
+  {"no":"CI170","from":"TPE","to":"TOY","codes":["JL5118"],"times":[["07:20","一","2026-12-28","2027-03-22",0]],"src":"type","day":"2026-12-22"},
+  {"no":"CI370","from":"TPE","to":"TOY","codes":["JL5118"],"times":[["13:35","四","2026-12-24","2027-03-25",0]],"src":"type","day":"2026-12-24"},
+  {"no":"BR65","from":"TPE","to":"VIE","codes":["LO5364"],"times":[["23:35","三日","2026-12-23","2026-12-27",0]],"src":"type","day":"2026-12-27","air":1},
+  {"no":"MU2088","from":"TPE","to":"WUH","codes":["CI8011"],"times":[["18:40","一四","2026-12-21","2027-03-25",0]],"src":"type","day":"2026-12-24"},
+  {"no":"AE991","from":"TPE","to":"XMN","codes":["MF9024"],"times":[["08:40","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"MF888","from":"TPE","to":"XMN","codes":["AE5101"],"times":[["11:10","一二三四五六日","2026-12-21","2027-03-27",0]],"src":"type","day":"2026-12-27"},
+  {"no":"CI32","from":"TPE","to":"YVR","codes":["VN3004"],"times":[["23:35","一二三四六日","2026-12-21","2026-12-27",0]],"src":"type","day":"2026-12-27","air":1},
+  {"no":"BR10","from":"TPE","to":"YVR","codes":["AC6546","TG6274"],"times":[["23:55","一二三四六日","2026-12-21","2026-12-27",0]],"src":"type","day":"2026-12-27","air":1},
+  {"no":"BR36","from":"TPE","to":"YYZ","codes":["AC6548","AV4521","TG6276"],"times":[["19:20","一二三四六日","2026-12-21","2026-12-27",0]],"src":"type","day":"2026-12-27","air":1}
+];
+// ===== 桃園資料結束 =====
+// 高雄、臺中、松山：交通部TDX國際定期班表
+const TDX_FETCHED = "2026-12-22";
+const TDX = [
+  {"no":"CI840","from":"BKK","to":"KHH","codes":["AE5320","PG4905"],"times":[["18:35","一二三四五六日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"TG630","from":"BKK","to":"KHH","codes":["TK8496"],"times":[["11:55","一二三四五六日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"CA469","from":"CKG","to":"TSA","codes":["BR2756"],"times":[["15:25","四","2026-12-24","2027-02-25",0]],"src":"tdx"},
+  {"no":"AE212","from":"FOC","to":"TSA","codes":["MF9030"],"times":[["10:15","二三五","2026-12-22","2027-02-26",0]],"src":"tdx"},
+  {"no":"MF883","from":"FOC","to":"TSA","codes":["AE5106"],"times":[["18:15","一二三四六日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"BR119","from":"FUK","to":"KHH","codes":["NH5843"],"times":[["19:55","一三四六日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"CI139","from":"FUK","to":"KHH","codes":["JL5145"],"times":[["11:40","二四五","2026-12-22","2027-02-26",0]],"src":"tdx"},
+  {"no":"VN584","from":"HAN","to":"KHH","codes":["CI9584","EY7320"],"times":[["07:30","二四六","2026-12-22","2027-02-27",0]],"src":"tdx"},
+  {"no":"VN586","from":"HAN","to":"KHH","codes":["CI9586","EY7304"],"times":[["18:20","一二三四五六日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"BR846","from":"HKG","to":"KHH","codes":["HX1846"],"times":[["12:15","一二三四五六日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"BR850","from":"HKG","to":"KHH","codes":["HX1850"],"times":[["19:30","一二三四五六日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"CI934","from":"HKG","to":"KHH","codes":["AE5214"],"times":[["10:30","二三五日","2026-12-22","2027-02-28",0]],"src":"tdx"},
+  {"no":"CI936","from":"HKG","to":"KHH","codes":["AE5216"],"times":[["20:45","一二三五六日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"UO132","from":"HKG","to":"KHH","codes":["CX5132"],"times":[["12:45","一二三四五六日","2026-12-21","2027-02-28",1]],"src":"tdx"},
+  {"no":"UO134","from":"HKG","to":"KHH","codes":["CX5134"],"times":[["18:50","一三五六日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"UO108","from":"HKG","to":"RMQ","codes":["CX5108"],"times":[["16:30","二四五","2026-12-22","2027-01-28",1],["16:50","一二三四五六日","2026-12-21","2027-02-28",1]],"src":"tdx"},
+  {"no":"UO172","from":"HKG","to":"RMQ","codes":["CX5172"],"times":[["10:50","一二三四五六日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"UO182","from":"HKG","to":"RMQ","codes":["CX5182"],"times":[["18:15","一二三四五六日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"UO192","from":"HKG","to":"RMQ","codes":["CX5192"],"times":[["07:50","一二三四五六日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"BR189","from":"HND","to":"TSA","codes":["NH5823"],"times":[["10:25","一二三四五六日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"BR191","from":"HND","to":"TSA","codes":["NH5825"],"times":[["12:15","一二三四五六日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"CI221","from":"HND","to":"TSA","codes":["JL5043"],"times":[["14:15","一二三四五六日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"CI223","from":"HND","to":"TSA","codes":["JL5041"],"times":[["07:55","一二三四五六日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"JL097","from":"HND","to":"TSA","codes":["CI9221"],"times":[["08:40","一二三四五六日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"JL099","from":"HND","to":"TSA","codes":["CI9223"],"times":[["18:05","一二三四五六日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"NH851","from":"HND","to":"TSA","codes":["BR2175"],"times":[["09:20","一二三四五六日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"NH853","from":"HND","to":"TSA","codes":["BR2177"],"times":[["12:45","一二三四五六日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"BR145","from":"ICN","to":"KHH","codes":["AC6540","OZ6877"],"times":[["11:45","二三五六","2026-12-22","2027-02-27",0]],"src":"tdx"},
+  {"no":"BR171","from":"ICN","to":"KHH","codes":["AC6538"],"times":[["20:40","一四日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"CI165","from":"ICN","to":"KHH","codes":["KE5699"],"times":[["12:00","一三五日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"LJ185","from":"ICN","to":"RMQ","codes":["KE5733"],"times":[["07:50","一二三四五六日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"LJ187","from":"ICN","to":"RMQ","codes":["KE5735"],"times":[["15:35","一二三四五六日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"CI839","from":"KHH","to":"BKK","codes":["AE5319","PG4904"],"times":[["14:45","一二三四五六日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"TG631","from":"KHH","to":"BKK","codes":["TK8497"],"times":[["17:15","一二三四五六日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"BR120","from":"KHH","to":"FUK","codes":["NH5844"],"times":[["15:30","一三四六日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"CI138","from":"KHH","to":"FUK","codes":["JL5146"],"times":[["07:15","二四五","2026-12-22","2027-02-26",0]],"src":"tdx"},
+  {"no":"VN585","from":"KHH","to":"HAN","codes":["CI9585","EY7321"],"times":[["12:05","二四六","2026-12-22","2027-02-27",0]],"src":"tdx"},
+  {"no":"VN587","from":"KHH","to":"HAN","codes":["CI9587","EY7305"],"times":[["08:40","一二三四五六日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"BR845","from":"KHH","to":"HKG","codes":["HX1845"],"times":[["09:15","一二三四五六日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"BR849","from":"KHH","to":"HKG","codes":["HX1849"],"times":[["16:40","一二三四五六日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"CI933","from":"KHH","to":"HKG","codes":["AE5213"],"times":[["07:50","二三五日","2026-12-22","2027-02-28",0]],"src":"tdx"},
+  {"no":"CI935","from":"KHH","to":"HKG","codes":["AE5215"],"times":[["18:00","一二三五六日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"UO131","from":"KHH","to":"HKG","codes":["CX5131"],"times":[["10:10","一二三四五六日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"UO133","from":"KHH","to":"HKG","codes":["CX5133"],"times":[["14:55","一二三四五六日","2026-12-21","2027-02-28",1]],"src":"tdx"},
+  {"no":"BR146","from":"KHH","to":"ICN","codes":["AC6541"],"times":[["06:50","二三五六","2026-12-22","2027-02-27",0]],"src":"tdx"},
+  {"no":"BR172","from":"KHH","to":"ICN","codes":["AC6539"],"times":[["15:45","一四日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"CI164","from":"KHH","to":"ICN","codes":["KE5700"],"times":[["06:55","五","2026-12-25","2027-02-26",0],["07:15","一三日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"BR148","from":"KHH","to":"KIX","codes":["NH6613"],"times":[["15:25","二三五六","2026-12-22","2027-02-27",0]],"src":"tdx"},
+  {"no":"BR182","from":"KHH","to":"KIX","codes":["NH5840"],"times":[["07:05","一二三四五六日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"CI166","from":"KHH","to":"KIX","codes":["JL5142"],"times":[["07:00","一三五","2026-12-21","2027-02-26",0]],"src":"tdx"},
+  {"no":"CI176","from":"KHH","to":"KIX","codes":["JL5144"],"times":[["15:25","一二三四五六日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"CI198","from":"KHH","to":"KMJ","codes":["JL5170"],"times":[["07:25","三","2026-12-23","2027-02-24",0],["07:30","一六","2026-12-21","2027-02-27",0],["09:10","日","2026-12-27","2027-02-28",0]],"src":"tdx"},
+  {"no":"BR829","from":"KHH","to":"MFM","codes":["NX3029"],"times":[["08:45","一四日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"BR833","from":"KHH","to":"MFM","codes":["NX3031"],"times":[["16:55","二三五六","2026-12-22","2027-02-27",1]],"src":"tdx"},
+  {"no":"NX657","from":"KHH","to":"MFM","codes":["BR2913"],"times":[["09:00","一二三四五六日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"NX659","from":"KHH","to":"MFM","codes":["BR2917"],"times":[["19:05","一四五日","2027-01-04","2027-02-28",0]],"src":"tdx"},
+  {"no":"NX665","from":"KHH","to":"MFM","codes":["BR2919"],"times":[["10:50","二三六","2026-12-22","2027-02-27",0]],"src":"tdx"},
+  {"no":"NX667","from":"KHH","to":"MFM","codes":["BR2915"],"times":[["14:40","一二三四五六日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"CI711","from":"KHH","to":"MNL","codes":["AE5321","PR3301"],"times":[["07:30","二三五日","2026-12-22","2027-02-28",0]],"src":"tdx"},
+  {"no":"BR108","from":"KHH","to":"NRT","codes":["AC6547","NH5832"],"times":[["07:00","一二三四五六日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"CI102","from":"KHH","to":"NRT","codes":["JL5130"],"times":[["06:50","四","2026-12-24","2027-02-25",0],["08:00","一二三五六日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"CI126","from":"KHH","to":"NRT","codes":["JL5178"],"times":[["13:05","一三五日","2026-12-21","2027-02-28",0],["14:15","二四六","2026-12-22","2027-02-27",0]],"src":"tdx"},
+  {"no":"UA838","from":"KHH","to":"NRT","codes":["NH6465"],"times":[["11:30","一二三四五六日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"CI132","from":"KHH","to":"OKA","codes":["JL5140"],"times":[["15:40","四","2026-12-24","2027-02-25",0],["15:50","一二三五六日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"BR706","from":"KHH","to":"PVG","codes":["HO3190"],"times":[["16:50","一二四五日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"HO1312","from":"KHH","to":"PVG","codes":["BR2734"],"times":[["12:15","日","2026-12-27","2027-02-28",0],["12:40","三六","2026-12-23","2027-02-27",0]],"src":"tdx"},
+  {"no":"VN581","from":"KHH","to":"SGN","codes":["CI9027"],"times":[["07:30","一二三四五六日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"VN583","from":"KHH","to":"SGN","codes":["CI9029"],"times":[["13:15","一三五日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"CI757","from":"KHH","to":"SIN","codes":["AE5307","KL4992"],"times":[["13:05","二四六","2026-12-22","2027-02-27",0]],"src":"tdx"},
+  {"no":"AE967","from":"KHH","to":"XMN","codes":["MF9026"],"times":[["07:15","一四六","2026-12-21","2027-02-27",0]],"src":"tdx"},
+  {"no":"MF8666","from":"KHH","to":"XMN","codes":["AE5103"],"times":[["20:25","日","2026-12-27","2027-02-28",0]],"src":"tdx"},
+  {"no":"BR147","from":"KIX","to":"KHH","codes":["NH6612"],"times":[["20:20","二三五六","2026-12-22","2027-02-27",0]],"src":"tdx"},
+  {"no":"BR181","from":"KIX","to":"KHH","codes":["NH5839"],"times":[["11:55","一二三四五六日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"CI167","from":"KIX","to":"KHH","codes":["JL5141"],"times":[["11:45","一三五","2026-12-21","2027-02-26",0]],"src":"tdx"},
+  {"no":"CI177","from":"KIX","to":"KHH","codes":["JL5143"],"times":[["20:10","一二三四五六日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"CI199","from":"KMJ","to":"KHH","codes":["JL5179"],"times":[["11:55","一三六","2026-12-21","2027-02-27",0],["13:25","日","2026-12-27","2027-02-28",0]],"src":"tdx"},
+  {"no":"BR830","from":"MFM","to":"KHH","codes":["NX3030"],"times":[["11:35","一四日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"BR834","from":"MFM","to":"KHH","codes":["NX3032"],"times":[["20:10","二三五六","2026-12-22","2027-02-27",1]],"src":"tdx"},
+  {"no":"NX658","from":"MFM","to":"KHH","codes":["BR2914"],"times":[["21:25","一二三四五六日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"NX660","from":"MFM","to":"KHH","codes":["BR2918"],"times":[["16:20","一四五日","2027-01-04","2027-02-28",0]],"src":"tdx"},
+  {"no":"NX666","from":"MFM","to":"KHH","codes":["BR2920"],"times":[["08:20","二三六","2026-12-22","2027-02-27",0]],"src":"tdx"},
+  {"no":"NX668","from":"MFM","to":"KHH","codes":["BR2916"],"times":[["12:25","一二三四五六日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"NX672","from":"MFM","to":"RMQ","codes":["BR3500"],"times":[["09:50","一二三四五六日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"NX674","from":"MFM","to":"RMQ","codes":["BR3498"],"times":[["20:25","一二三四五六日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"CI712","from":"MNL","to":"KHH","codes":["AE5322","PR3300"],"times":[["10:20","二三五日","2026-12-22","2027-02-28",0]],"src":"tdx"},
+  {"no":"BR107","from":"NRT","to":"KHH","codes":["AC6544","NH5831"],"times":[["12:25","一二三四五六日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"CI103","from":"NRT","to":"KHH","codes":["JL5139"],"times":[["12:10","四","2026-12-24","2027-02-25",0],["13:20","一二三五六日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"CI127","from":"NRT","to":"KHH","codes":["JL5177"],"times":[["18:25","一三五日","2026-12-21","2027-02-28",0],["19:30","二四六","2026-12-22","2027-02-27",0]],"src":"tdx"},
+  {"no":"UA837","from":"NRT","to":"KHH","codes":["NH6464"],"times":[["17:50","一二三四五六日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"CI133","from":"OKA","to":"KHH","codes":["JL5149"],"times":[["19:30","一二三四五六日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"CI311","from":"OKA","to":"RMQ","codes":["AE5231","JL5115"],"times":[["13:15","一二三四五六日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"BR705","from":"PVG","to":"KHH","codes":["HO3189"],"times":[["20:05","一二四五日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"HO1311","from":"PVG","to":"KHH","codes":["BR2733"],"times":[["08:55","日","2026-12-27","2027-02-28",0],["09:20","三六","2026-12-23","2027-02-27",0]],"src":"tdx"},
+  {"no":"B7501","from":"PVG","to":"TSA","codes":["BR2399"],"times":[["11:15","二四日","2026-12-22","2027-02-28",0]],"src":"tdx"},
+  {"no":"UO109","from":"RMQ","to":"HKG","codes":["CX5109"],"times":[["18:50","二四五","2026-12-22","2027-01-28",1],["19:10","一二三四五六","2026-12-21","2027-02-27",1],["19:20","日","2026-12-27","2027-02-28",0]],"src":"tdx"},
+  {"no":"UO173","from":"RMQ","to":"HKG","codes":["CX5173"],"times":[["13:10","一二三四五六日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"UO183","from":"RMQ","to":"HKG","codes":["CX5183"],"times":[["20:35","一二三四五六日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"UO193","from":"RMQ","to":"HKG","codes":["CX5193"],"times":[["10:10","一二三四五六日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"LJ186","from":"RMQ","to":"ICN","codes":["KE5734"],"times":[["11:00","一二三四五六日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"LJ188","from":"RMQ","to":"ICN","codes":["KE5736"],"times":[["18:30","一二三四五六日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"NX671","from":"RMQ","to":"MFM","codes":["BR3499"],"times":[["08:25","一二三四五六日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"NX673","from":"RMQ","to":"MFM","codes":["BR3497"],"times":[["12:25","一二三四五六日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"CI310","from":"RMQ","to":"OKA","codes":["AE5230","JL5116"],"times":[["09:45","一二三四五六日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"VN580","from":"SGN","to":"KHH","codes":["CI9026"],"times":[["17:45","一二三四五六日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"VN582","from":"SGN","to":"KHH","codes":["CI9028"],"times":[["07:45","一三五日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"BR771","from":"SHA","to":"TSA","codes":["CA5513"],"times":[["19:40","一三四五六日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"CA197","from":"SHA","to":"TSA","codes":["BR2795"],"times":[["12:00","二四五六","2026-12-22","2027-02-27",0]],"src":"tdx"},
+  {"no":"CI202","from":"SHA","to":"TSA","codes":["FM8202","MU8906"],"times":[["16:15","一二三四六日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"FM851","from":"SHA","to":"TSA","codes":["CI8022","MU8627"],"times":[["08:05","二五日","2026-12-22","2027-02-28",0]],"src":"tdx"},
+  {"no":"MU5097","from":"SHA","to":"TSA","codes":["CI8006","FM3001"],"times":[["14:10","一二三四五六日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"CI758","from":"SIN","to":"KHH","codes":["AE5308","KL4993"],"times":[["18:35","二四六","2026-12-22","2027-02-27",0]],"src":"tdx"},
+  {"no":"CA470","from":"TSA","to":"CKG","codes":["BR2755"],"times":[["19:35","四","2026-12-24","2027-02-25",0]],"src":"tdx"},
+  {"no":"AE211","from":"TSA","to":"FOC","codes":["MF9029"],"times":[["07:35","二三五","2026-12-22","2027-02-26",0]],"src":"tdx"},
+  {"no":"MF884","from":"TSA","to":"FOC","codes":["AE5107"],"times":[["20:45","一二三四六日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"BR190","from":"TSA","to":"HND","codes":["NH5824"],"times":[["16:30","一二三四五六日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"BR192","from":"TSA","to":"HND","codes":["NH5826"],"times":[["07:15","一二三四五六日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"CI220","from":"TSA","to":"HND","codes":["JL5042"],"times":[["09:00","一二三四五六日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"CI222","from":"TSA","to":"HND","codes":["JL5044"],"times":[["18:25","一二三四五六日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"JL096","from":"TSA","to":"HND","codes":["CI9220"],"times":[["09:10","一二三四五六日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"JL098","from":"TSA","to":"HND","codes":["CI9222"],"times":[["15:35","一二三四五六日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"NH852","from":"TSA","to":"HND","codes":["BR2176"],"times":[["13:30","一二三四五六日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"NH854","from":"TSA","to":"HND","codes":["BR2178"],"times":[["16:50","一二三四五六日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"B7502","from":"TSA","to":"PVG","codes":["BR2400"],"times":[["08:00","二四日","2026-12-22","2027-02-28",0]],"src":"tdx"},
+  {"no":"BR772","from":"TSA","to":"SHA","codes":["CA5514"],"times":[["14:40","一三四五六日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"CA198","from":"TSA","to":"SHA","codes":["BR2796"],"times":[["15:10","二四五六","2026-12-22","2027-02-27",0]],"src":"tdx"},
+  {"no":"CI201","from":"TSA","to":"SHA","codes":["FM8201","MU8905"],"times":[["12:30","一二三四六日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"FM852","from":"TSA","to":"SHA","codes":["CI8021","MU8628"],"times":[["11:30","二五日","2026-12-22","2027-02-28",0]],"src":"tdx"},
+  {"no":"MU5098","from":"TSA","to":"SHA","codes":["CI8005","FM3002"],"times":[["17:15","一二三四五六日","2026-12-21","2027-02-28",0]],"src":"tdx"},
+  {"no":"AE968","from":"XMN","to":"KHH","codes":["MF9025"],"times":[["09:50","一","2026-12-28","2027-02-22",0],["10:10","四六","2026-12-24","2027-02-27",0]],"src":"tdx"},
+  {"no":"MF8665","from":"XMN","to":"KHH","codes":["AE5102"],"times":[["18:05","日","2026-12-27","2027-02-28",0]],"src":"tdx"}
+];
+const FLIGHTS = [...TPE, ...TDX];
+const AIRLINES = {AA:"美國航空",AC:"加拿大航空",AE:"華信航空",AF:"法國航空",AI:"印度航空",AS:"阿拉斯加航空",AV:"哥倫比亞航空",B7:"立榮航空",BI:"汶萊航空",BR:"長榮航空",CA:"中國國際航空",CI:"中華航空",CM:"巴拿馬航空",CX:"國泰航空",CZ:"中國南方航空",DL:"達美航空",EY:"阿提哈德航空",FM:"上海航空",HO:"吉祥航空",HU:"海南航空",HX:"香港航空",JL:"日本航空",JX:"星宇航空",KE:"大韓航空",KL:"荷蘭皇家航空",LH:"德國漢莎航空",LJ:"真航空",LO:"波蘭航空",MF:"廈門航空",MH:"馬來西亞航空",MU:"中國東方航空",NH:"全日空",NX:"澳門航空",NZ:"紐西蘭航空",OZ:"韓亞航空",PG:"曼谷航空",PR:"菲律賓航空",QF:"澳洲航空",SC:"山東航空",SQ:"新加坡航空",TG:"泰國航空",TK:"土耳其航空",TR:"酷航",UA:"聯合航空",UO:"香港快運",UX:"歐洲航空",VN:"越南航空",ZH:"深圳航空"};
+const PLACES = {TPE:"桃園",KHH:"高雄",RMQ:"臺中",TSA:"臺北松山",AKL:"奧克蘭",AMS:"阿姆斯特丹",AOJ:"青森",AUH:"阿布達比",BKK:"曼谷",BNE:"布里斯本",BWN:"汶萊",CAN:"廣州",CEB:"宿霧",CGK:"雅加達",CGO:"鄭州",CKG:"重慶",CNX:"清邁",CTS:"札幌",CTU:"成都雙流",DAD:"峴港",DEL:"德里",DFW:"達拉斯",DPS:"峇里島",FOC:"福州",FUK:"福岡",HAN:"河內",HGH:"杭州",HIJ:"廣島",HKD:"函館",HKG:"香港",HND:"東京羽田",IAD:"華盛頓",IAH:"休士頓",ICN:"首爾仁川",IST:"伊斯坦堡",JFK:"紐約",KIX:"大阪關西",KMJ:"熊本",KMQ:"小松",KOJ:"鹿兒島",KUL:"吉隆坡",LAX:"洛杉磯",MEL:"墨爾本",MFM:"澳門",MNL:"馬尼拉",MYJ:"日本松山",NGB:"寧波",NGO:"名古屋",NKG:"南京",NRT:"東京成田",OKA:"沖繩",ONT:"安大略",ORD:"芝加哥",PEK:"北京",PEN:"檳城",PHX:"鳳凰城",PUS:"釜山",PVG:"上海浦東",SDJ:"仙台",SEA:"西雅圖",SFO:"舊金山",SGN:"胡志明市",SHA:"上海虹橋",SIN:"新加坡",SYD:"雪梨",SZX:"深圳",TAK:"高松",TAO:"青島",TOY:"富山",VIE:"維也納",WUH:"武漢",XMN:"廈門",YVR:"溫哥華",YYZ:"多倫多"};
+// 四座機場官網的即時航班，12/27都確認打得開
+const AIRPORTS = {
+  TPE:["桃園機場","https://www.taoyuan-airport.com/flight_depart"],
+  KHH:["高雄機場","https://www.kia.gov.tw/FIDS.html"],
+  RMQ:["臺中機場","https://www.tca.gov.tw/cht/index.php?act=fids&code=now"],
+  TSA:["松山機場","https://www.tsa.gov.tw/flights/international/today?culture=1"]
+};
+const SOURCES = {
+  tdx:"執飛方依交通部班表",
+  type:"執飛方依桃園機場資料判斷，同一架飛機的班號裡，有填機型的是執飛方",
+  web:"執飛方依桃園機場資料判斷，長榮航空官網也確認過（2026/12/20）",
+  unsure:"桃園機場資料沒辦法判斷執飛方",
+  guess:"依桃園機場航班資料比對，請以機票標示為準"
+};
+
+// 航空公司官網的規定頁，只放已確認的（航空公司規定連結.csv），沒有的就不顯示連結
+const RULES = {
+  BR:"https://www.evaair.com/zh-tw/website-disclaimer/conditions-of-carriage/",
+  CI:"https://www.china-airlines.com/tw/zh/terms-and-conditions/transportation-clauses",
+  NH:"https://www.ana.co.jp/zh/tw/siteinfo/conditions-of-carriage-passenger-baggage/",
+  NX:"https://www.airmacau.com.mo/#/transportRules",
+  HX:"https://www.hongkongairlines.com/static/pdf/TC_General_Conditions_of_Carriage_(Passenger_and_Baggage)20250716.pdf?language_id=1",
+  UO:"https://www.hkexpress.com/zh-tw/legal-and-privacy/conditions-of-carriage-for-passengers-and-baggage",
+  CX:"https://www.cathaypacific.com/content/dam/cx/legal-and-privacy/general-conditions-of-carriage-for-passengers-baggage-zh.pdf",
+  VN:"https://www.vietnamairlines.com/tw/zh-tw/legal/conditions-of-carriage/carriage-conditions-of-VNA-Vasco",
+  MF:"https://www.xiamenair.com/tw-tw/article-detail?articleLink=/cms-i18n-ow/cms-tw-tw/channels/10952.json",
+  FM:"https://www.ceair.com/global/hk_HKD/Announcement/TravelTips/dsGeneralCondition/shanghaiAirlinesLuggageRules/shdomesticRules/",
+  MU:"https://www.ceair.com/global/hk_HKD/Announcement/TravelTips/dsGeneralCondition/chinaEasternLuggageRules/domesticRules/",
+  AC:"https://www.aircanada.com/us/en/aco/home/legal/conditions-carriage-tariffs.html",
+  CA:"https://www.airchina.com.tw/TW/TW/General-Conditions-of-Carriage-for-Passengers-and-Baggage",
+  HO:"https://www.juneyaoair.com/customer-server/transport-factor?activeId=MemberRelated",
+  LJ:"https://files.jinair.com/documents/%EA%B5%AD%EC%A0%9C%EC%97%AC%EA%B0%9D%EC%9A%B4%EC%86%A1%EC%95%BD%EA%B4%80_ENG.pdf",
+  B7:"https://www.uniair.com.tw/rwd/download/UNI%20%20Conditions%20of%20Carriage_zh-TW.pdf",
+  PR:"https://www.philippineairlines.com/tw/zh_tw/about-us/legal-notices/general-conditions-of-carriage/pal-passenger-and-gcoc-full-version.html",
+  PG:"https://www.bangkokair.com/conditions/schedule-delays-cancellation-of-flights",
+  TK:"https://cdn.turkishairlines.com/m/6b5be5b912c2fab3/original/GENERAL-CONDITIONS-OF-CARRIAGE-OF-PASSENGERS-AND-BAGGAGE.pdf"
+};
+
+// 機票顏色對照表，跟著執飛航空公司變：代碼:[主色, 副色]，要改顏色改這裡就好
+const COLORS = {
+  BR:["#00694B","#EF7D1A"], // 長榮航空
+  HX:["#B5182B","#5A2A6E"], // 香港航空
+  CI:["#A03A68","#2E3F7F"], // 中華航空
+  JL:["#B3001B","#4A4A4A"], // 日本航空
+  NH:["#13448F","#3FA9E0"], // 全日空
+  VN:["#005F73","#D9A441"], // 越南航空
+  TG:["#4B1F78","#D4A332"], // 泰國航空
+  UA:["#0B3B8C","#7FA8D9"], // 聯合航空
+  CA:["#B0121B","#4A4A4A"], // 中國國際航空
+  MU:["#1B2F6B","#D0202E"], // 中國東方航空
+  FM:["#A81E2A","#4A4A4A"], // 上海航空
+  MF:["#0B4F9E","#6DB3E8"], // 廈門航空
+  HO:["#8A1538","#C4A15A"], // 吉祥航空
+  UO:["#5C2D82","#D6457F"], // 香港快運
+  // 這四家照官網12/27的配色，底色加深讓白字看得清楚
+  AE:["#064E96","#F39800"], // 華信航空
+  B7:["#666A1F","#FF5F10"], // 立榮航空
+  LJ:["#1B2550","#B5D000"], // 真航空
+  NX:["#4E428A","#D71920"]  // 澳門航空
+  // 其他沒列到的航空公司先用灰色
+};
+const colors = no => COLORS[no.slice(0, 2)] || ["#4A5568", "#A0AEC0"];
+
+const icon = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const CLOCK = icon('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>');
+const TICKET = icon('<path d="M3 6h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4z"/><path d="M14.5 6v2M14.5 11v2M14.5 16v2"/>');
+const PLANE = '<svg viewBox="0 0 24 24" fill="currentColor" role="img" aria-label="飛往"><path d="M22.5 12c0-.9-.9-1.6-2-1.6h-5.3L9.6 2H7.3l2.8 8.4H5L3.2 8H1.5l1.2 4-1.2 4h1.7L5 13.600h5.100L7.300 22h2.300l5.600-8.400h5.300c1.100 0 2-.7 2-1.600z"/></svg>';
+const link = (url, text) => `<a href="${url}" target="_blank" rel="noopener">${text}</a>`;
+const airline = no => AIRLINES[no.slice(0, 2)] || no.slice(0, 2);
+const place = code => PLACES[code] || code;
+const rule = no => RULES[no.slice(0, 2)] ? link(RULES[no.slice(0, 2)], `查看${airline(no)}的規定`) : "";
+const slash = d => d.replaceAll("-", "/");
+const now = new Date();
+const today = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map(n => String(n).padStart(2, "0")).join("-");
+const lastDay = list => list.flatMap(f => f.times.map(t => t[3])).sort().at(-1);
+const firstDay = list => list.flatMap(f => f.times.map(t => t[2])).sort()[0];
+const fetched = f => f.day || TDX_FETCHED;
+
+// 全形轉半形、去掉空格、轉大寫，JL96和JL096視為同一班
+const clean = s => s.normalize("NFKC").replace(/\s/g, "").toUpperCase();
+const key = s => clean(s).replace(/^([A-Z0-9]{2})0+(?=\d)/, "$1");
+const days = d => d.length === 7 ? "每天" : "週" + [...d].join("、");
+const numbers = f => [f.no, ...f.codes].filter(Boolean);
+
+function search(input) {
+  const k = key(input);
+  const found = FLIGHTS.filter(f => numbers(f).some(n => key(n) === k));
+  if (!found.length) return `<div class="box"><b>找不到這班的共用班號資料</b><small>目前收錄高雄、臺中、松山的共用航班，以及桃園出發的共用航班，沒收錄不代表不是共用班號，可以看看機票上有沒有寫『由○○航空承運』</small></div>`;
+  // 同一個售票班號，不同天可能掛在同一家的不同班次，合在一張機票上
+  const f = {...found[0], codes: [...new Set(found.flatMap(x => x.codes))], times: found.flatMap(x => x.times.map(t => [...t, x.no])).sort((a, b) => a[0] < b[0] ? -1 : 1)};
+  const no = numbers(f).find(n => key(n) === k);
+  const ops = found.map(x => x.no);
+  const others = f.codes.filter(n => n !== no && found.every(x => x.codes.includes(n)));
+  const expired = !f.air && lastDay([f]) < today;
+  const single = f.times.length === 1;
+  const VARIES = "有些週的飛行日或時間不同，請以航空公司公告為準";
+  const [main, sub] = colors(f.no);
+  const [airport, live] = AIRPORTS[f.from] || AIRPORTS[f.to];
+  const buy = `
+        <section>
+          <h3>${TICKET}改票、退票：找原購票處</h3>
+          <b>${airline(no)}</b><p>在${airline(no)}買的，找${airline(no)}</p>
+          <p class="tip">透過旅行社或訂票網站買的，要先找旅行社或訂票網站</p>
+          ${rule(no)}
+        </section>`;
+  const who = f.no ? `
+      <div class="pair">
+        <div style="--c:${colors(no)[0]}"><small>售票方</small><b>${airline(no)}</b><small>${no}</small></div>
+        <div class="op" style="--c:${main}"><small>執飛方</small><b>${airline(f.no)}</b><small>${ops.join("、")}</small></div>
+      </div>
+      <p class="same">${airline(no) === airline(f.no) ? "售票和執飛是同一家" : `不同家，實際飛的是${airline(f.no)}`}</p>
+      <div class="tear"></div>
+      <div class="ask">
+        <h2>遇到狀況時，該找誰？</h2>
+        <section class="fly"><h3>${CLOCK}延誤、取消：先問執飛方</h3><b>${airline(f.no)}</b>${rule(f.no)}</section>${buy}
+      </div>` : `
+      <div class="unsure"><p>無法確認執飛航空公司，請看機票上的執飛資訊或向原購票處確認</p></div>
+      <div class="tear"></div>
+      <div class="ask">
+        <h2>遇到狀況時，該找誰？</h2>
+        <section><h3>${CLOCK}延誤、取消：先問執飛方</h3><p>先看機票上寫由哪一家執飛，再找那一家</p>${link(live, `到${airport}官網查這班`)}</section>${buy}
+      </div>`;
+  return `
+    <div class="ticket" style="--main:${main};--sub:${sub}">
+      <div class="bar">
+        <div><small>你的機票</small><b>${no}</b></div>
+        <div class="dep${single ? "" : " many"}"><small>起飛${single && !f.air ? `・${days(f.times[0][1])}` : ""}</small>${[...new Set(f.times.map(t => t[0]))].map(t => `<b>${t}</b>`).join("")}</div>
+      </div>
+      <div class="route">
+        <div><b>${place(f.from)}</b><small>${f.from}</small></div>${PLANE}<div><b>${place(f.to)}</b><small>${f.to}</small></div>
+      </div>${who}
+    </div>
+    <div class="notes">
+      <p>資料更新時間：<b>${slash(fetched(f))}</b></p>
+      <p class="warn">班表可能臨時異動，出發前請再確認</p>
+      <p class="link">${link(live, `查看${airport}官網的即時航班`)}</p>
+      ${expired ? `<p class="warn">這班的班表已經過期，請到航空公司官網確認最新資料</p>` : ""}
+      ${single ? (f.times[0][4] && !f.air ? `<p>${VARIES}</p>` : "") : `<p>起飛時間（飛行日）：${f.times.map(t => `<br><b>${t[0]}</b>（${days(t[1])}${ops.length > 1 ? `，${t[5]}` : ""}）${!f.air && !expired && t[3] < today ? "已過期" : ""}${t[4] && !f.air ? "<br>" + VARIES : ""}`).join("")}</p>`}
+      ${others.length ? `<p>同一班飛機的其他售票班號：<b>${others.map(n => `${airline(n)} ${n}`).join("、")}</b></p>` : ""}
+      <p>${SOURCES[f.src]}</p>
+      <p>${f.air ? `起飛時間來自${slash(firstDay([f]))}～${slash(lastDay([f]))}的桃園機場資料` : `班表期間：${slash(firstDay([f]))}～${slash(lastDay([f]))}（交通部班表，${slash(f.day ? TPE_PLAN : TDX_FETCHED)}抓取）`}</p>
+    </div>`;
+}
+
+const q = document.getElementById("q");
+const result = document.getElementById("result");
+const run = () => { result.innerHTML = clean(q.value) ? search(q.value) : `<div class="box">先輸入航班號碼喔，例如BR2176</div>`; };
+document.getElementById("form").addEventListener("submit", e => { e.preventDefault(); run(); });
+document.querySelectorAll("#try button").forEach(b => b.addEventListener("click", () => { q.value = b.textContent; run(); }));
+// 重新打字時，清掉舊的提示
+q.addEventListener("input", () => { result.innerHTML = ""; });
+
+// 頁面最下面的更新日期和有效期限
+document.getElementById("info").innerHTML = [
+  ["高雄、臺中、松山", TDX_FETCHED, lastDay(TDX)],
+  ["桃園出發", TPE_FETCHED, lastDay(TPE.filter(f => !f.air))]
+].map(([name, up, end]) => `<p>${name}：${slash(up)}更新，班表到${slash(end)}${end < today ? "<b>（已過期，請到航空公司官網確認）</b>" : ""}</p>`).join("");
+</script>
+</body>
+</html>
