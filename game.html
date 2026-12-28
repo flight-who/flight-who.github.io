@@ -7,6 +7,8 @@
 // 收資料的網址：照「後台設定教學.md」做完會拿到，貼在引號中間，開頭是 https://script.google.com/ ，結尾是 /exec
 // 沒填的話遊戲照常能玩，只是不會傳資料
 const SEND_URL = "https://script.google.com/macros/s/AKfycbwHjVkaBEzoT1nq_PmYfglSSoP_6PkFp_ISq9yOmC_jVayvbrNPMJ0zB1X2EYdOjm_j/exec";
+// 排行榜的開關：true是打開，改成false就整個關掉，謝幕畫面不會問，也不會去讀
+const BOARD_ON = true;
 // ================================
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -224,6 +226,43 @@ const SEND_URL = "https://script.google.com/macros/s/AKfycbwHjVkaBEzoT1nq_PmYfgl
   #ui .bye .foot{margin-top:4px;color:var(--soft);font-size:13px;line-height:1.4;text-align:left}
   html:not(.wide) .bye .side{flex-direction:row}
   html:not(.wide) .bye .side>*{flex:1;padding:8px 4px}
+  /* 排行榜 */
+  .ask{display:flex;align-items:center;gap:4px 10px;flex-wrap:wrap;margin-top:6px;font-size:16px;font-weight:700}
+  .ask>div{display:flex;gap:8px}
+  .ask .plain{width:auto;min-height:44px;padding:4px 14px;font-size:16px}
+  .wide .bye{position:relative}
+  .wide .ask{position:absolute;left:26px;top:50%;transform:translateY(-50%);flex-direction:column;align-items:flex-start;margin:0}
+  #board{width:min(440px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 16px);padding:0;border:3px solid var(--navy);border-radius:14px;overflow:auto}
+  .nick{padding:18px}
+  .nick h2,.flap h2{margin:0 0 8px;font-size:22px}
+  .nick p{margin:8px 0 0;font-size:15px;line-height:1.5}
+  .nick .warn{font-weight:700}
+  .nick label{display:block;font-weight:700}
+  .nick input{width:100%;min-height:48px;margin-top:6px;padding:8px 12px;border:2px solid var(--navy);border-radius:10px;font:inherit;font-size:18px;color:var(--navy);background:#fff}
+  .nick .miss:empty{display:none}
+  .nick .miss{color:#A34700;font-weight:700}
+  .nick .pair{margin-top:14px}
+  .nick .pair>*{flex:1;width:auto;min-height:48px}
+  .flap{--c:min(29px,calc((100vw - 98px)/12));padding:14px 14px 12px;background:#0E1729;color:#fff}
+  .flap h2{display:flex;justify-content:space-between;align-items:baseline;color:var(--yellow)}
+  .flap h2 small{font-size:13px;letter-spacing:.12em;color:#A9BEDC}
+  .flap .cols,.flap li{display:grid;grid-template-columns:calc(var(--c)*3 + 4px) calc(var(--c)*8 + 14px) minmax(0,1fr);gap:9px}
+  .flap .cols>:last-child,.flap .ok{justify-self:end;white-space:nowrap}
+  .flap .cols{font-size:13px;color:#A9BEDC;margin-bottom:4px}
+  .flap ol{list-style:none;margin:0;padding:0}
+  .flap li{padding:2px 0}
+  .flap li span{display:flex;gap:2px}
+  .flap i{display:grid;place-items:center;width:var(--c);height:28px;border-radius:3px;background:linear-gradient(#24314B 49%,#0A1120 49% 52%,#1D2940 52%);font-style:normal;font-weight:700;font-size:calc(var(--c)*.68);line-height:1;overflow:hidden;color:#F4F7FC}
+  .flap .no i,.flap .ok i{color:var(--yellow)}
+  .flap li.me i{background:linear-gradient(#2F5D9B 49%,#0A1120 49% 52%,#28528B 52%)}
+  .flap li.mine{margin-top:6px;padding-top:8px;border-top:1px dashed #5C7196}
+  .flap #rankText{margin:8px 0;min-height:1.4em;font-weight:700;text-align:center;line-height:1.4}
+  .low .flap{padding:8px 14px}
+  .low .flap h2{font-size:18px;margin-bottom:2px}
+  .low .flap i{height:21px}
+  .low .flap li{padding:1px 0}
+  .low .flap #rankText{margin:4px 0}
+  .low .flap .next{min-height:36px;padding:4px}
   /* 轉場 */
   #wipe{display:none;position:absolute;inset:0;z-index:4;overflow:hidden;pointer-events:none}
   #wipe.bag,#wipe.tear{display:block}
@@ -382,6 +421,7 @@ const SEND_URL = "https://script.google.com/macros/s/AKfycbwHjVkaBEzoT1nq_PmYfgl
 <dialog id="leave" aria-labelledby="leaveText"><p id="leaveText"></p><button type="button" id="stay" class="next">留在遊戲</button><button type="button" id="go" class="plain"></button></dialog>
 <dialog id="result" aria-labelledby="resultText"><p id="resultText"></p><div id="line"></div><button type="button" id="resultOff" class="next">關閉</button></dialog>
 <dialog id="big" aria-label="機票"></dialog>
+<dialog id="board" aria-label="排行榜"></dialog>
 <dialog id="phone" aria-label="遊戲裡的手機"><div class="bar"><span id="phoneNo"></span><button type="button" id="phoneOff">回到旅程</button></div></dialog>
 <script>
 "use strict";
@@ -1430,11 +1470,13 @@ function end() {
   show({title: "謝幕", scene: "end", group: 4, set() { bowAt = performance.now() / 1000; mood = "relief"; },
     html: `<div class="box talk right bye"><canvas class="face" width="56" height="56" aria-hidden="true"></canvas>
       <div class="words"><div class="head"><span class="who">地勤小藍</span></div><p id="text">謝謝你陪我們飛這一趟！</p>${S.rec ? `<div id="sent" role="status"></div>` : `<p class="note">這次沒有記錄，也沒有傳出任何資料</p>`}
+      ${boardOk() ? `<div class="ask" id="ask"></div>` : ""}
       <p class="foot"><span>學生專題作品，非航空公司官方網站</span><span>實際處理方式以各航空公司規定為準</span></p></div>
       <div class="side"><a class="next" href="index.html" target="_blank" rel="noopener">查查我的航班</a><button type="button" class="plain" id="again">再玩一次</button></div></div>`,
     ready() {
       portrait($(".face"), "地勤小藍", "relief");
       click("again", restart);
+      askBoard();
       sendState();
       flush().then(sendState);
     }});
@@ -1447,6 +1489,94 @@ function askSwap() {
   $("#leaveText").textContent = "要換人玩嗎？這台裝置的遊戲進度會清掉，前一個人已經送出的紀錄不會變";
   $("#go").textContent = "換人玩";
   leave.showModal();
+}
+// ===== 排行榜：跟研究紀錄分開傳，不會附上代碼，壞掉也不影響其他功能 =====
+const boardOk = () => BOARD_ON && /^https:\/\/script\.google\.com\/.+\/exec$/.test(SEND_URL);
+const canRank = () => S.rec === true && S.play === 1; // 第一次玩、有同意的人才能上榜
+const totalHits = () => [0, 1].reduce((n, i) => n + KINDS.filter(([k]) => judge(i, k) === "yes").length, 0);
+let boardTurn = 0; // 關掉又打開時，晚到的舊結果不要蓋上去
+function askBoard() {
+  const box = $("#ask");
+  if (!box) return;
+  box.innerHTML = `<span>想看看排行榜嗎？</span><div><button type="button" class="plain" id="boardYes">好啊</button><button type="button" class="plain" id="boardNo">不用了</button></div>`;
+  click("boardYes", () => canRank() && !S.board?.name ? nickForm() : openBoard(readBoard));
+  click("boardNo", () => { box.remove(); layout(); });
+}
+async function boardFetch(url, o = {}) {
+  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 15000);
+  try {
+    const res = await fetch(url, {credentials: "omit", referrerPolicy: "no-referrer", cache: "no-store", signal: stop.signal, ...o}), back = await res.json();
+    if (back.bad === true) return {bad: true};
+    return back.ok === true && Array.isArray(back.top) && Array.isArray(back.count) ? back : null;
+  } catch { return null; } finally { clearTimeout(timer); }
+}
+const readBoard = () => boardFetch(SEND_URL + "?board=1");
+function nickForm(text = "", wrong = "") {
+  const d = $("#board"); boardTurn++;
+  d.innerHTML = `<form class="nick" novalidate><h2>上排行榜</h2><label for="nick">取一個暱稱，最多8個字</label><input id="nick" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">
+    <p class="warn">大家都看得到，請不要用本名</p><p>暱稱和答對題數會顯示在排行榜上，跟研究紀錄分開</p><p class="miss" id="nickMiss" role="alert"></p>
+    <div class="pair"><button type="button" class="plain" id="onlyLook">只看不上榜</button><button class="next">上榜</button></div></form>`;
+  const nick = $("#nick"), miss = t => { $("#nickMiss").textContent = t; };
+  nick.value = text; miss(wrong);
+  nick.addEventListener("input", () => miss([...nick.value.trim()].length > 8 ? "暱稱最多8個字" : ""));
+  click("onlyLook", () => openBoard(readBoard));
+  d.firstChild.addEventListener("submit", e => {
+    e.preventDefault();
+    const name = nick.value.trim();
+    if (!name) return miss("還沒寫暱稱，不想上榜可以按「只看不上榜」");
+    if ([...name].length > 8) return miss("暱稱最多8個字");
+    const mine = S; // 等結果的時候如果按了再玩一次，不會記到下一次去
+    mine.board = mine.board || {once: [...crypto.getRandomValues(new Uint8Array(12))].map(n => n.toString(16).padStart(2, "0")).join("")};
+    save();
+    openBoard(async () => {
+      const back = await boardFetch(SEND_URL, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify({kind: "board", name, score: totalHits(), once: mine.board.once})});
+      if (back && !back.bad) { mine.board = {...mine.board, name: String(back.name), test: back.test === true}; if (S === mine) save(); }
+      return back;
+    }, name);
+  });
+  if (!d.open) d.showModal();
+  nick.focus();
+}
+// 航班看板：先出現空的看板，讀到之後一格一格翻
+async function openBoard(load, typed) {
+  const d = $("#board"), turn = ++boardTurn;
+  d.innerHTML = `<div class="flap"><h2>排行榜<small>TOP 10</small></h2><div class="cols" aria-hidden="true"><span>名次</span><span>暱稱</span><span>答對題數</span></div><ol id="rows"></ol><p id="rankText" role="status">讀取中</p><button type="button" class="next" id="boardOff">關閉</button></div>`;
+  const list = $("#rows"), row = () => { const li = document.createElement("li"); li.innerHTML = `<span class="no">${"<i></i>".repeat(3)}</span><span class="nm">${"<i></i>".repeat(8)}</span><span class="ok"><i></i></span>`; list.append(li); return li; };
+  const rows = Array.from({length: 10}, row);
+  rows.forEach(li => li.setAttribute("aria-hidden", "true"));
+  click("boardOff", () => d.close());
+  if (!d.open) d.showModal();
+  $("#boardOff").focus();
+  const back = await load();
+  if (turn !== boardTurn || !d.open) return;
+  if (back?.bad) return nickForm(typed, "這個暱稱不能用，換一個試試");
+  if (!back) { list.remove(); $(".flap .cols").remove(); $("#rankText").textContent = "排行榜休息中"; return; }
+  const place = score => 1 + back.count.reduce((n, c, i) => n + (i > score ? c : 0), 0);
+  const fill = (li, n, name, score, me) => {
+    li.removeAttribute("aria-hidden"); li.setAttribute("aria-label", `第${n}名，${name}，答對${score}題${me ? "，這是你" : ""}`); li.classList.toggle("me", me);
+    const at = rows.indexOf(li) < 0 ? 10 : rows.indexOf(li);
+    [[".no", String(n).padStart(2, "0").padStart(3)], [".nm", name], [".ok", String(score)]].forEach(([q, text]) => { const say = [...text]; li.querySelectorAll(q + " i").forEach((x, k) => { if (say[k]?.trim()) flip(x, say[k], at * 90 + k * 35); }); });
+  };
+  const me = S.board?.name ? {name: S.board.name, score: totalHits(), test: S.board.test} : null;
+  let found = false;
+  back.top.slice(0, 10).forEach((r, i) => { const is = !found && !!me && !me.test && r.name === me.name && r.score === me.score; found = found || is; fill(rows[i], place(r.score), String(r.name), r.score, is); });
+  if (me && !me.test && !found) { const li = row(); li.classList.add("mine"); fill(li, place(me.score), me.name, me.score, true); }
+  const others = me ? Math.max(0, back.count[me.score] - (me.test ? 0 : 1)) : 0;
+  $("#rankText").textContent = me ? (others ? `你跟其他${others}個人並列第${place(me.score)}名` : `你是第${place(me.score)}名`) + (me.test ? "，這是測試的暱稱，不會出現在排行榜" : "")
+    : !canRank() ? "第一次玩、選「同意並開始」的人才能上榜，這次可以看看" : back.top.length ? "" : "還沒有人上榜";
+}
+// 翻一格：先翻過幾個英文數字，再停在要的字，都用純文字放，暱稱裡的程式碼不會執行
+function flip(el, text, late) {
+  if (calm.matches) { el.textContent = text; return; }
+  let left = 3 + Math.floor(Math.random() * 3);
+  const step = () => {
+    if (!el.isConnected) return;
+    el.textContent = left > 0 ? "ABCDEFGHJKLMNPRSTUVWXYZ0123456789"[Math.floor(Math.random() * 33)] : text;
+    const turn = el.animate([{transform: "rotateX(-85deg)"}, {transform: "none"}], {duration: 80});
+    setTimeout(() => turn.cancel(), 90); // 動畫卡住也一定看得到字
+    if (left-- > 0) setTimeout(step, 80);
+  };
+  setTimeout(step, late);
 }
 function restart() { S = blank(); walkX = null; goal = ""; save(); render(); }
 
@@ -1464,7 +1594,7 @@ addEventListener("keydown", e => {
   if ($("dialog[open]") || e.ctrlKey || e.metaKey || e.altKey || e.target.matches("input,textarea,.nav a")) return;
   const dir = {ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1}[e.key];
   if (dir) {
-    const list = $$(".opt,.bye .side>*").filter(b => b.getClientRects().length).sort((a, b) => { const x = a.getBoundingClientRect(), y = b.getBoundingClientRect(); return Math.abs(x.top - y.top) > 40 ? x.top - y.top : x.left - y.left; });
+    const list = $$(".opt,.ask button,.bye .side>*").filter(b => b.getClientRects().length).sort((a, b) => { const x = a.getBoundingClientRect(), y = b.getBoundingClientRect(); return Math.abs(x.top - y.top) > 40 ? x.top - y.top : x.left - y.left; });
     if (!list.length) return;
     e.preventDefault();
     const at = list.indexOf(document.activeElement);
