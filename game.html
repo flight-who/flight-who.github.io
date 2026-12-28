@@ -463,13 +463,21 @@ function checkpoint() {
   mem[myKey()] = box[myKey()];
   flush();
 }
+// 後台會把試算表裡真的存到的內容傳回來，感想、改善建議、查詢工具都一樣才算有收到
+const CHECK = ["第二趟打開查詢工具", "感想1", "感想2", "感想3", "感想4", "感想5", "改善建議", "感想狀態"];
+function stored(back, item) {
+  if (back?.ok !== true || !back.saved || !(back.seq >= item.seq)) return false;
+  if (back.seq > item.seq) return true; // 試算表裡已經是更新的一筆
+  const plain = v => String(v ?? "").replace(/[\s\u0000-\u001F\u007F]+/g, ""); // 空白和換行不比
+  return CHECK.every(k => plain(back.saved[k]) === plain(item.data[k]));
+}
 const mem = {}; // 瀏覽器不能暫存時的備用
 const waiting = () => ({...mem, ...read(OUTBOX, {})});
 async function post(item) {
   const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 15000);
   try {
     const res = await fetch(SEND_URL, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify(item), credentials: "omit", referrerPolicy: "no-referrer", signal: stop.signal});
-    return res.ok && (await res.json()).ok === true;
+    return res.ok && stored(await res.json(), item);
   } catch { return false; } finally { clearTimeout(timer); }
 }
 async function flush() {
@@ -498,7 +506,7 @@ function sendState() {
   if (!box) return;
   const ok = canSend() && !waiting()[myKey()], trying = sending && !ok;
   box.innerHTML = ok ? (S.feel.state === "已填" ? `<p>已收到，謝謝你</p>` : "") : trying ? `<p>正在送出紀錄，請先不要關掉</p>`
-    : `<p>紀錄沒有自動送出，按一下複製傳給我</p><div class="pair"><button type="button" class="plain" id="copy">複製結果</button><button type="button" class="text" id="look">看內容</button></div><p class="note" id="msg" role="status"></p>`;
+    : `<p>${S.feel.state === "已填" ? "感想沒有存成功，請按「複製結果」傳給我" : "紀錄沒有自動送出，按一下複製傳給我"}</p><div class="pair"><button type="button" class="plain" id="copy">複製結果</button><button type="button" class="text" id="look">看內容</button></div><p class="note" id="msg" role="status"></p>`;
   if (!ok && !trying) { click("copy", copy); click("look", () => openResult(false)); }
   layout();
 }
