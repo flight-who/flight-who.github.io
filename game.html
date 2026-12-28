@@ -7,8 +7,6 @@
 // 收資料的網址：照「後台設定教學.md」做完會拿到，貼在引號中間，開頭是 https://script.google.com/ ，結尾是 /exec
 // 沒填的話遊戲照常能玩，只是不會傳資料
 const SEND_URL = "https://script.google.com/macros/s/AKfycbwHjVkaBEzoT1nq_PmYfglSSoP_6PkFp_ISq9yOmC_jVayvbrNPMJ0zB1X2EYdOjm_j/exec";
-// 感想表單的網址：貼在引號中間，沒填的話不會出現「填感想」按鈕
-const FORM_URL = "";
 // ================================
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -69,13 +67,19 @@ const FORM_URL = "";
   .ring{border-color:#fff;box-shadow:0 0 0 3px rgba(47,93,155,.55);animation:ring 1.4s infinite}
   @keyframes ring{50%{box-shadow:0 0 0 9px rgba(47,93,155,.12)}}
   /* 對話和選項 */
-  #ui{flex:none;display:flex;flex-direction:column;gap:10px;min-height:max(246px,40%);padding:12px calc(12px + var(--r)) calc(12px + var(--b)) calc(12px + var(--l));background:var(--navy)}
+  #ui{flex:none;display:flex;flex-direction:column;gap:10px;padding:12px calc(12px + var(--r)) calc(12px + var(--b)) calc(12px + var(--l));background:var(--navy)}
   .box{position:relative;padding:10px 14px 12px;background:#fff;border:3px solid var(--navy);outline:3px solid #fff;outline-offset:-1px;border-radius:12px}
-  .face{display:none;image-rendering:pixelated}
+  .face{display:block;flex:none;width:48px;height:48px;border:2px solid var(--navy);border-radius:8px;image-rendering:pixelated}
+  /* 旅客的大頭貼在左邊，其他人在右邊 */
+  .box.right .face{order:3}
+  .box.right .head{flex-direction:row-reverse}
+  html:not(.wide) .talk{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 10px}
+  html:not(.wide) .talk.right{grid-template-columns:minmax(0,1fr) auto}
+  html:not(.wide) .talk .side{grid-column:1/-1;order:4}
   .head{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:32px}
   .head label{font-weight:700}
   .who{padding:1px 10px;border-radius:6px;background:var(--navy);color:#fff;font-size:16px;font-weight:700}
-  #text{min-height:54px;margin-top:5px;font-size:18px;line-height:27px;font-weight:600;text-wrap:pretty}
+  #text{margin-top:5px;font-size:18px;line-height:27px;font-weight:600;text-wrap:pretty}
   #text span{display:inline-block}
   .note{font-size:15px;color:var(--soft)}
   #ui .foot{margin:0;padding:0;max-width:none;color:#D9E8F7;font-size:15px}
@@ -95,7 +99,8 @@ const FORM_URL = "";
   /* 三個選項大小、顏色都一樣 */
   .pick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
   .pick .opt{min-height:56px;padding:4px 2px}
-  .pick .opt:hover{background:#fff}
+  .pick .opt:not([aria-pressed=true]):hover{background:#fff}
+  .pick .opt[aria-pressed=true]:hover{background:var(--navy);color:#fff}
   .form{display:flex;flex-direction:column;gap:8px}
   .form .opt,.form .next{border-color:var(--navy)}
   input[type=text]{width:100%;min-height:46px;padding:6px 14px;font:inherit;font-size:18px;color:inherit;background:#fff;border:2px solid var(--mid);border-radius:12px}
@@ -105,77 +110,135 @@ const FORM_URL = "";
   html:not(.wide) .side:has(.ticket){flex-direction:row}
   html:not(.wide) .ticket{flex:1;min-width:0}
   html:not(.wide) .side .small{width:62px;flex:none;padding:3px;line-height:1.35}
-  html:not(.wide) #ui>.box:last-child{flex:1;display:flex;flex-direction:column}
-  html:not(.wide) #ui>.box:last-child .side{margin-top:auto;padding-top:8px}
   html:not(.wide) #stage:is([data-scene=late],[data-scene=look],[data-scene=call],[data-scene=end]) #title{opacity:0}
   html:not(.wide) .choices.list:has(>:nth-child(4)){display:grid;grid-template-columns:1fr 1fr}
   html:not(.wide) .choices.list>:nth-child(5){grid-column:1/-1}
   .hint{display:none}
-  .ticket{padding:5px 12px 3px;background:#fff;border:2px dashed var(--mid);border-radius:10px}
+  .ticket{position:relative;display:block;padding:0 0 5px;overflow:hidden;background:#fff;border:2px solid var(--navy);border-radius:10px;color:var(--navy);text-align:left;line-height:1.3}
+  .ticket .go{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 12px;background:var(--navy);color:#fff;font-size:20px;letter-spacing:.04em}
+  .ticket .no{display:flex;justify-content:space-between;gap:8px;padding:4px 12px 0;font-size:17px}
+  .ticket .by{padding:0 12px}
+  .ticket .no{align-items:baseline}
+  .ticket .zoom{font-size:13px;color:var(--mid)}
+  .ticket .no b{white-space:nowrap}
+  html:not(.wide) .side:has(#tool) .no{flex-wrap:wrap}
+  html:not(.wide) .side:has(#tool) .zoom{order:3;flex-basis:100%}
+  .ticket:hover{background:var(--pale)}
+  .jet{width:1em;height:1em;flex:none}
+  .by{display:block;font-size:11px;line-height:1.6;color:var(--soft)}
+  /* 放大的票卡：大小都跟著字級走，--cut是半圓缺口 */
+  #big{width:fit-content;height:fit-content;max-width:none;max-height:none;margin:auto;padding:0;border:0;background:none;overflow:visible}
+  #big button{display:block;padding:0;border:0;background:none;color:var(--navy);text-align:left}
+  #big button>span{display:block;margin-top:12px;color:#fff;font-size:16px;font-weight:700;text-align:center}
+  .pass{--cut:.8em;display:flex;font-size:min(2.1vw,3.700vh,21px);line-height:1.3;color:var(--navy);filter:drop-shadow(0 .4em .8em rgba(5,12,30,.4))}
+  .pass .main,.pass .stub{display:flex;flex-direction:column;background:#fff;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
+  .pass .main{position:relative;width:29em;border-radius:.8em 0 0 .8em;-webkit-mask-image:radial-gradient(circle at 100% 0,#0000 var(--cut),#000 calc(var(--cut) + .5px)),radial-gradient(circle at 100% 100%,#0000 var(--cut),#000 calc(var(--cut) + .5px));mask-image:radial-gradient(circle at 100% 0,#0000 var(--cut),#000 calc(var(--cut) + .5px)),radial-gradient(circle at 100% 100%,#0000 var(--cut),#000 calc(var(--cut) + .5px));-webkit-mask-size:100% 51%;mask-size:100% 51%;-webkit-mask-position:top,bottom;mask-position:top,bottom}
+  .pass .stub{width:13.5em;border-left:.14em dashed #8FA6C8;border-radius:0 .8em .8em 0;-webkit-mask-image:radial-gradient(circle at 0 0,#0000 var(--cut),#000 calc(var(--cut) + .5px)),radial-gradient(circle at 0 100%,#0000 var(--cut),#000 calc(var(--cut) + .5px));mask-image:radial-gradient(circle at 0 0,#0000 var(--cut),#000 calc(var(--cut) + .5px)),radial-gradient(circle at 0 100%,#0000 var(--cut),#000 calc(var(--cut) + .5px));-webkit-mask-size:100% 51%;mask-size:100% 51%;-webkit-mask-position:top,bottom;mask-position:top,bottom}
+  .pass .strip{display:flex;justify-content:space-between;align-items:baseline;padding:.45em 1.4em;background:var(--navy);color:#fff}
+  .pass .strip span{font-size:.75em;letter-spacing:.14em}
+  .pass .way{display:flex;align-items:center;justify-content:space-between;padding:.7em 1.6em .3em}
+  .pass .way b{display:block;font-size:3.300em;line-height:1;letter-spacing:.02em}
+  .pass .way span{font-size:.95em;font-weight:700}
+  .pass .way .jet{font-size:2.200em;color:var(--mid)}
+  .pass small{display:block;font-size:.72em;font-weight:400;color:var(--soft);white-space:nowrap}
+  .pass i{margin-left:.4em;padding:0 .35em;border:1px solid #A9BCD4;border-radius:.3em;font-size:.88em;font-style:normal}
+  .pass .cells{display:grid;grid-template-columns:repeat(3,1fr);gap:.5em 1em;padding:.4em 1.6em .3em}
+  .pass .cells b{display:block;font-size:1.150em;overflow-wrap:anywhere}
+  .pass .by{margin-top:auto;padding:0 1.6em .6em;font-size:.62em;text-align:right}
+  .pass .stub p{display:flex;align-items:center;justify-content:center;gap:.4em;padding:.6em 0 .1em;font-size:1.300em;font-weight:700}
+  .pass .stub .cells b{white-space:nowrap}
+  .pass .stub .cells{grid-template-columns:1fr 1fr;gap:.4em .8em;padding:.3em 1.2em}
+  .pass .code{margin-top:auto;padding:.2em 1.2em .7em}
+  .bars{display:block;width:100%;height:2.200em;fill:var(--navy)}
+  /* 手機直放改成直式，票根在下面 */
+  html:not(.wide) .pass{flex-direction:column;width:21em;font-size:min(4.200vw,2.300vh,26px)}
+  html:not(.wide) .pass .main{width:auto;border-radius:.8em .8em 0 0;-webkit-mask-image:radial-gradient(circle at 0 100%,#0000 var(--cut),#000 calc(var(--cut) + .5px)),radial-gradient(circle at 100% 100%,#0000 var(--cut),#000 calc(var(--cut) + .5px));mask-image:radial-gradient(circle at 0 100%,#0000 var(--cut),#000 calc(var(--cut) + .5px)),radial-gradient(circle at 100% 100%,#0000 var(--cut),#000 calc(var(--cut) + .5px));-webkit-mask-size:51% 100%;mask-size:51% 100%;-webkit-mask-position:left,right;mask-position:left,right}
+  html:not(.wide) .pass .stub{width:auto;border-left:0;border-top:.14em dashed #8FA6C8;border-radius:0 0 .8em .8em;-webkit-mask-image:radial-gradient(circle at 0 0,#0000 var(--cut),#000 calc(var(--cut) + .5px)),radial-gradient(circle at 100% 0,#0000 var(--cut),#000 calc(var(--cut) + .5px));mask-image:radial-gradient(circle at 0 0,#0000 var(--cut),#000 calc(var(--cut) + .5px)),radial-gradient(circle at 100% 0,#0000 var(--cut),#000 calc(var(--cut) + .5px));-webkit-mask-size:51% 100%;mask-size:51% 100%;-webkit-mask-position:left,right;mask-position:left,right}
+  html:not(.wide) .pass .cells{grid-template-columns:1fr 1fr}
+  html:not(.wide) .pass .stub .cells{grid-template-columns:repeat(3,1fr);padding:.3em 1.6em}
+  html:not(.wide) .pass .stub .strip{display:none}
+  html:not(.wide) .pass .by{padding-top:.6em}
+  html:not(.wide) .pass .code{padding:.4em 1.6em .8em}
   .leg{display:flex;justify-content:space-between;gap:10px}
   .leg small{display:block;font-size:15px;line-height:1.2;color:var(--soft)}
   .leg b{display:block;font-size:17px;line-height:1.3;white-space:nowrap}
-  .fine{display:block;min-height:30px;padding:3px 0;border:0;background:none;color:var(--soft);font-size:15px;line-height:1.4;text-align:left}
-  .extra{margin:0 0 5px;padding:3px 8px;background:var(--pale);font-size:15px}
   .web{background:#fff;border:3px solid var(--navy);border-radius:12px;overflow:hidden}
   .web .bar{display:flex;align-items:center;gap:6px;padding:5px 12px;background:var(--sky);border-bottom:2px solid var(--navy);font-size:16px;font-weight:700}
   .web .bar i{width:9px;height:9px;background:var(--mid)}
   .web .leg{padding:8px 14px 10px}
-  /* 旅程回顧：對的用藍色，不對和不知道用橘色 */
-  .badge{flex:none;width:34px;height:34px;padding:5px;border-radius:50%;background:#A64B00;fill:none;stroke:#fff;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
+  /* 旅程報表和感想：蓋在場景上的一張票卡，手機可以往下滑。對的用藍色，不對和不知道用橘色 */
+  .badge{flex:none;width:28px;height:28px;padding:4px;border-radius:50%;background:#A64B00;fill:none;stroke:#fff;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
   .badge.yes{background:#1F5FAE}
-  .verdict h2{margin:0;font-size:19px;line-height:1.35}
-  .verdict.yes h2{color:#1F5FAE}.verdict.miss h2,.verdict.unsure h2{color:#A64B00}
-  .count{font-size:15px;color:var(--soft)}
-  html:not(.wide) .verdict:not(.sum)>.badge{position:absolute;left:14px;top:17px}
-  html:not(.wide) .verdict:not(.sum) .count,html:not(.wide) .verdict:not(.sum) h2{margin-left:46px}
-  .verdict dl{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;margin:8px 0 0}
-  .verdict dl>div{padding:4px 10px 5px;border-radius:8px;background:#FFF3E6}
-  .verdict.yes dl>div{background:#E8F1FC}
-  .verdict dt{font-size:15px;line-height:1.35;color:var(--soft)}
-  .verdict dd{margin:0;font-size:17px;font-weight:700;line-height:1.35}
-  .verdict .why{grid-column:1/-1}
-  .trips{display:grid;gap:8px}
-  .sum h2{display:flex;justify-content:space-between;font-size:17px}
-  .sum section{padding:6px 10px 8px;border-radius:8px;background:var(--pale)}
-  .sum ul{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:5px 0 0;padding:0;list-style:none}
-  .sum li{display:flex;align-items:center;gap:6px;font-size:16px;font-weight:700;line-height:1.25;white-space:nowrap}
-  .sum li .badge{width:26px;height:26px;padding:4px}
-  .sum small{display:block;font-size:15px;font-weight:400;color:var(--soft)}
-  .cheer{margin-top:8px;font-size:17px;font-weight:700;line-height:1.4;text-align:center}
-  .cheer span,.verdict dd span,.verdict h2 span{display:inline-block}
-  /* 結尾 */
-  .cards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-  .card{padding:8px 10px;background:#fff;border:2px dashed var(--mid);border-radius:12px}
-  .card>b{display:block;font-size:19px;line-height:1.3;text-align:center}
-  .card>div{display:flex;align-items:center;gap:8px;margin-top:4px;padding-top:4px;border-top:1px solid #C9D6E6;font-size:16px;font-weight:700;line-height:1.25;white-space:nowrap}
-  .card canvas{flex:none;width:48px;height:32px;margin:0 10px;image-rendering:pixelated}
-  .card .fly{width:68px;margin:0}
-  .card small{display:block;font-size:15px;font-weight:400;color:var(--soft)}
-  .card .eva{color:#1D573E}.card .hka{color:#842535}
-  .last{display:flex;flex-direction:column;gap:8px;text-align:center}
-  .take{font-size:19px;font-weight:700;line-height:1.35}
+  .sheet{background:#fff;border-radius:14px;overflow:hidden}
+  .sheet h2{margin:0;font-size:20px;line-height:1.35}
+  .sheet .note{font-size:14px;line-height:1.45}
+  html:not(.wide) #stage:is([data-scene=report],[data-scene=feel]) #view{flex:0 0 1px}
+  html:not(.wide) #stage:is([data-scene=report],[data-scene=feel]) #ui{flex:1 1 0;min-height:0;overflow-y:auto;display:block;background:var(--sky);-webkit-overflow-scrolling:touch}
+  .report header{display:flex;align-items:center;gap:12px;padding:8px 14px;background:var(--navy);color:#fff}
+  .report header .face{border-color:#fff}
+  .report>.note{padding:4px 14px 0;text-align:right}
+  .cheer{font-size:16px;font-weight:700;line-height:1.35}
+  .cheer span{display:inline-block}
+  .trips section{padding:2px 14px 6px}
+  .trips h3{display:flex;justify-content:space-between;margin:0;font-size:18px;line-height:1.4}
+  .roles{display:flex;gap:16px;font-size:15px;color:var(--soft)}
+  .roles b{margin-left:6px;color:var(--navy)}
+  .cols{display:grid;grid-template-columns:3.600em 1fr 1fr 28px;align-items:center;gap:6px;font-size:16px;line-height:1.3}
+  div.cols{margin-top:3px;padding:0 8px;font-size:13px;color:var(--soft)}
+  .line{display:block;width:100%;min-height:44px;margin-top:4px;padding:4px 8px;border:1.5px solid #C9D6E6;border-radius:9px;background:var(--pale);text-align:left}
+  .line:hover{border-color:var(--mid)}
+  .line .cost,.line .why{display:block;font-size:14px;line-height:1.4;color:var(--soft)}
+  .line .why{margin-top:3px;padding-top:3px;border-top:1px solid #C9D6E6;color:var(--navy);font-size:15px}
+  .score{margin-top:4px;font-weight:700;font-size:16px;text-align:right}
+  /* 撕線和半圓缺口 */
+  .trips section+section,.report footer{position:relative;border-top:2px dashed #8FA6C8}
+  .trips section+section::before,.trips section+section::after,.report footer::before,.report footer::after{content:"";position:absolute;top:-10px;left:-9px;width:18px;height:18px;border-radius:50%;background:var(--sky)}
+  .trips section+section::after,.report footer::after{left:auto;right:-9px}
+  .report footer{padding:7px 14px 12px}
+  .report .take{margin:5px 0 7px;font-size:18px;text-align:center}
+  .sheet .next,.sheet .plain{border-color:var(--navy)}
+  .feel{padding:12px 14px}
+  .feel fieldset{min-width:0;margin:8px 0 0;padding:6px 10px 8px;border:1.5px solid #C9D6E6;border-radius:9px;background:var(--pale)}
+  .feel fieldset.miss{border-color:#A64B00;background:#FFF3E6}
+  .feel legend{float:left;width:100%;padding:0 0 4px;font-size:16px;font-weight:700;line-height:1.4}
+  .feel fieldset div{clear:both;display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+  .feel fieldset label{position:relative;cursor:pointer}
+  .feel input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+  .feel label span{display:flex;align-items:center;justify-content:center;min-height:44px;border:2px solid var(--mid);border-radius:9px;background:#fff;font-weight:700}
+  .feel input:checked+span{background:var(--navy);border-color:var(--navy);color:#fff}
+  .feel input:focus-visible+span{outline:3px solid #7FC0FF;outline-offset:1px}
+  .feel .open{display:block;margin-top:10px;font-size:16px;font-weight:700}
+  .feel textarea{display:block;width:100%;margin-top:4px;padding:8px 10px;font:inherit;font-size:16px;line-height:1.4;color:inherit;border:2px solid var(--mid);border-radius:9px;resize:none}
+  .feel textarea:focus-visible{outline:3px solid #7FC0FF}
+  .feel p.miss{color:#A64B00;font-weight:700;font-size:16px}
+  .feel .pair .next{flex:2;min-height:48px}
+  /* 謝幕 */
+  .take{font-weight:700;line-height:1.35}
   .take span{display:inline-block}
   .pair{display:flex;gap:8px;align-items:center;margin-top:6px}
   .pair .plain{flex:1;min-height:44px}
   .pair .text{flex:none;min-height:44px}
-  #sent{padding:8px 10px;background:var(--pale);border-radius:10px;font-size:16px}
-  #msg:empty{display:none}
-  .links{display:flex;flex-wrap:wrap;gap:8px}
-  .links>*{flex:1 1 40%;border-color:var(--navy)}
-  .links.three>:first-child{flex-basis:100%}
-  #ui .last .foot{color:var(--soft);line-height:1.35}
+  #sent{font-size:15px;color:var(--soft)}
+  #sent:empty,#msg:empty{display:none}
+  .bye .side>*{min-height:48px}
+  #ui .bye .foot{margin-top:4px;color:var(--soft);font-size:13px;line-height:1.4;text-align:left}
+  html:not(.wide) .bye .side{flex-direction:row}
+  html:not(.wide) .bye .side>*{flex:1;padding:8px 4px}
   /* 轉場 */
   #wipe{display:none;position:absolute;inset:0;z-index:4;overflow:hidden;pointer-events:none}
   #wipe.bag,#wipe.tear{display:block}
   #wipe.bag div{position:absolute;inset:0;width:130%;background:var(--navy);animation:slide .82s linear both}
   #wipe.bag canvas{position:absolute;right:-70px;bottom:22%;width:128px;height:224px;image-rendering:pixelated}
   @keyframes slide{from{transform:translateX(-115%)}46%,54%{transform:translateX(-10%)}to{transform:translateX(115%)}}
-  #wipe.tear div{position:absolute;top:0;bottom:0;width:50.5%;display:flex;align-items:center;justify-content:center;background:#fff;color:var(--navy);font-size:clamp(24px,5vw,60px);animation:tearL .82s ease-in both}
-  #wipe.tear div:first-child{left:0;border-right:6px dashed var(--mid)}
-  #wipe.tear div:last-child{right:0;animation-name:tearR}
-  @keyframes tearL{from{transform:translateY(-100%)}40%,56%{transform:none}to{transform:translateX(-105%) rotate(-7deg)}}
-  @keyframes tearR{from{transform:translateY(-100%)}40%,56%{transform:none}to{transform:translateX(105%) rotate(7deg)}}
+  #wipe.tear{display:flex;align-items:center;justify-content:center;background:var(--mid);animation:tearBg 1.700s linear both}
+  #wipe.tear .pass{animation:tearIn .35s ease-out both}
+  #wipe.tear .main{animation:tearMain .75s .85s ease-in both}
+  #wipe.tear .stub{transform-origin:0 100%;animation:tearStub .75s .75s ease-in both}
+  html:not(.wide) #wipe.tear .stub{transform-origin:100% 0}
+  @keyframes tearBg{0%{opacity:0}14%,84%{opacity:1}to{opacity:0}}
+  @keyframes tearIn{from{transform:translateY(40%)}}
+  @keyframes tearMain{to{transform:translate(-6%,-4%)}}
+  @keyframes tearStub{30%{transform:rotate(5deg)}to{transform:translate(35%,30%) rotate(16deg);opacity:0}}
   /* 對話視窗 */
   dialog{color:var(--navy)}
   dialog::backdrop{background:rgba(10,20,40,.62)}
@@ -189,11 +252,11 @@ const FORM_URL = "";
   #phone .bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px}
   #phone .bar button{flex:none;min-height:46px;padding:4px 16px;font-size:18px;font-weight:700;border:0;border-radius:12px;background:#fff;color:var(--navy)}
   #phone iframe{flex:1;width:100%;border:0;background:#fff}
-  @media(max-width:400px){html:not(.wide) .side .leg{gap:5px}html:not(.wide) .side .leg b{font-size:16px}html:not(.wide) .ticket{padding:4px 8px 2px}}
-  @media(max-width:359px){html:not(.wide) .side .leg b{font-size:15px}.pick .opt:not(.spot){font-size:17px}#hud .nav a{padding:3px 4px 0}#hud .nav div{padding:0 8px}#steps li{padding:1px 0}.status{gap:5px;padding:4px 6px}.status button{padding:2px 5px}#ui{padding-left:8px;padding-right:8px}.box{padding:8px 10px}.card{padding:6px}.card canvas{width:36px;height:24px;margin:0 7px}.card .fly{width:51px;margin:0}.card>div{gap:5px;font-size:15px}.links>*{padding:6px 2px!important;font-size:17px!important}#sent{padding:6px;font-size:15px}}
+  @media(max-width:400px){html:not(.wide) .side .leg{gap:5px}html:not(.wide) .side .leg b{font-size:16px}}
+  @media(max-width:359px){.trips section{padding:2px 8px 6px}.cols{gap:4px;font-size:15px}div.cols,.line{padding-left:5px;padding-right:5px}html:not(.wide) .side .leg b{font-size:15px}.pick .opt:not(.spot){font-size:17px}#hud .nav a{padding:3px 4px 0}#hud .nav div{padding:0 8px}#steps li{padding:1px 0}.status{gap:5px;padding:4px 6px}.status button{padding:2px 5px}#ui{padding-left:8px;padding-right:8px}.box{padding:8px 10px}}
   /* 直放的平板 */
   html:not(.wide) #stage{--gap:0}
-  @media(min-width:600px){html:not(.wide) #ui{padding:20px 40px calc(20px + var(--b))}html:not(.wide) #text{font-size:22px;line-height:33px;min-height:66px}html:not(.wide) .mark,html:not(.wide) .fids{font-size:20px}html:not(.wide) #title{font-size:18px}html:not(.wide) .box{padding:16px 22px 18px}html:not(.wide) .next,html:not(.wide) .opt:not(.spot){min-height:58px;font-size:20px}}
+  @media(min-width:600px){html:not(.wide) #ui{padding:20px 40px calc(20px + var(--b))}html:not(.wide) #text{font-size:22px;line-height:33px}html:not(.wide) .face{width:76px;height:76px}html:not(.wide) .mark,html:not(.wide) .fids{font-size:20px}html:not(.wide) #title{font-size:18px}html:not(.wide) .box{padding:16px 22px 18px}html:not(.wide) .next,html:not(.wide) .opt:not(.spot){min-height:58px;font-size:20px}}
 
   /* ===== 電腦、平板橫放：場景鋪滿整個視窗 ===== */
   .wide .tallonly{display:none}
@@ -216,7 +279,7 @@ const FORM_URL = "";
   .wide #ui{position:absolute;inset:0;min-height:0;align-items:center;justify-content:flex-end;gap:12px;padding:60px calc(20px + var(--r)) calc(18px + var(--b)) calc(20px + var(--l));background:none;pointer-events:none}
   .wide #ui>*{pointer-events:auto}
   .wide .box{display:flex;align-items:center;gap:18px;width:min(1080px,100%);min-height:146px;padding:12px 20px 12px 14px;background:rgba(255,255,255,.97)}
-  .wide .face{display:block;flex:none;width:118px;height:118px;border:3px solid var(--navy);border-radius:10px}
+  .wide .face{width:118px;height:118px;border-width:3px;border-radius:10px}
   .wide .words{flex:1;min-width:0}
   .wide #text{min-height:64px;font-size:21px;line-height:32px}
   .wide .side{flex:none;width:220px;margin:0}
@@ -234,41 +297,46 @@ const FORM_URL = "";
   .wide .form input{flex:1;width:auto;order:1}
   .wide .form .next{width:150px;order:2}
   .wide .form .note{flex-basis:100%;order:3}
-  .wide .cards{grid-template-columns:1fr 1fr;justify-items:center;gap:20px;margin:auto 0 22px;align-self:center;width:min(1000px,100%)}
-  .wide .card{width:100%;max-width:330px;padding:14px 20px;box-shadow:0 8px 26px rgba(10,20,40,.4)}
-  .wide .card>b{font-size:26px}
-  .wide .card>div{gap:16px;margin-top:8px;padding-top:8px;font-size:20px}
-  .wide .card canvas{width:72px;height:48px;margin:0 15px}
-  .wide .card .fly{width:102px;margin:0}
-  .wide .last{flex-direction:column;gap:8px;min-height:0;width:min(820px,100%)}
-  .wide .last #sent{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 14px}
-  .wide .last .pair{margin:0}
-  .wide .take{font-size:24px}
-  .wide .links{width:100%}
-  .wide .links>*,.wide .links>:first-child{flex:1 1 0}
-  .wide #ui .last .foot{display:flex;gap:14px}
+  .wide .bye #text{min-height:0}
+  .wide .bye .words{text-align:right}
+  .wide #ui .bye .foot{display:flex;justify-content:flex-end;gap:14px;text-align:right}
+  .wide .bye .pair{justify-content:flex-end;margin:2px 0}
+  .wide .bye .pair>*{flex:none;width:auto;min-height:36px;padding:2px 14px;font-size:16px}
   .wide #phone{inset:auto 0 0 auto;top:0;width:min(460px,50vw);height:auto;margin:14px 26px 14px auto;padding:0 10px 10px;border:4px solid #0A1530;border-radius:34px;animation:phoneIn .35s ease-out}
   .wide #phone iframe{border-radius:22px}
   @keyframes phoneIn{from{transform:translateX(110%)}to{transform:none}}
-  .wide .verdict>.badge{width:76px;height:76px;padding:12px}
-  .wide .verdict h2{font-size:22px}
-  .wide .verdict .side{width:170px}
-  .wide .verdict dl{grid-template-columns:auto auto 1fr;margin-top:6px}
-  .wide .verdict .why{grid-column:auto}
-  .wide .trips{grid-template-columns:1fr 1fr;gap:12px}
-  .wide .sum h2{font-size:18px}
-  .wide .cheer{margin-top:7px;font-size:19px}
+  .wide #stage:is([data-scene=report],[data-scene=feel]) #title{display:none}
+  .wide #stage:is([data-scene=report],[data-scene=feel]) #ui{justify-content:center;padding-top:48px;padding-bottom:calc(10px + var(--b))}
+  .wide .sheet{width:min(980px,100%);max-height:100%;overflow-y:auto;box-shadow:0 10px 36px rgba(10,20,40,.45)}
+  .wide .report header .face{width:64px;height:64px}
+  .wide .trips{display:grid;grid-template-columns:1fr 1fr}
+  .wide .trips section{padding:2px 20px 8px}
+  .wide .trips section+section{border-top:0;border-left:2px dashed #8FA6C8}
+  .wide .trips section+section::before,.wide .trips section+section::after{display:none}
+  .wide .cols{grid-template-columns:5em 1fr 1fr 28px}
+  .wide .line .cols{font-size:17px}
+  .wide .report footer{display:grid;grid-template-columns:1fr 190px;align-items:center;gap:2px 20px;padding:8px 20px 12px}
+  .wide .report footer .note{grid-column:1/-1}
+  .wide .report .take{margin:0;text-align:left;font-size:21px}
+  .wide .feel{padding:14px 26px;width:min(860px,100%)}
+  .wide .feel fieldset{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:6px;padding:5px 12px}
+  .wide .feel legend{float:none;display:contents}
+  .wide .feel fieldset div{flex:none;grid-template-columns:repeat(5,50px)}
+  .wide .feel label span{min-height:38px}
+  .wide .feel textarea{height:64px}
+  .wide .feel .pair{justify-content:flex-end}
+  .wide .feel .pair>*{flex:0 0 170px;width:auto}
   /* 大螢幕字也跟著放大 */
   @media(min-width:1600px) and (min-height:900px){
     .wide #hud .nav a,.wide #steps,.wide .status button{font-size:19px}.wide #hud .nav a{min-height:46px}.wide #steps{flex-basis:440px}.wide .status button{min-height:40px;padding:2px 14px}
     .wide #title{top:62px;font-size:21px}
     .wide .box{width:min(1420px,100%);min-height:196px;gap:26px;padding:16px 28px 16px 20px}.wide .face{width:174px;height:174px}
     .wide #text{font-size:28px;line-height:42px;min-height:84px}.wide .who,.wide .hint,.wide .text{font-size:21px}
-    .wide .side{width:290px}.wide .side:has(.ticket){width:390px}.wide .leg small,.wide .fine,.wide .extra{font-size:19px}.wide .side .leg b{font-size:23px}
+    .wide .side{width:290px}.wide .side:has(.ticket){width:390px}.wide .leg small{font-size:19px}.wide .ticket .go{font-size:26px}.wide .ticket .no{font-size:22px}.wide .ticket .zoom{font-size:16px}.wide .ticket .by{font-size:14px}.wide .side .leg b{font-size:23px}
     .wide .next,.wide .opt:not(.spot),.wide .plain{min-height:62px;font-size:24px}.wide .small{min-height:50px;font-size:21px}
     .wide .choices.list{min-width:360px}.wide #ui .foot{font-size:19px}.wide .form{width:1000px}.wide .form label,.wide input[type=text]{font-size:23px}.wide .note{font-size:19px}
-    .wide .last{width:1080px;min-height:0}.wide .take{font-size:32px}.wide #sent{font-size:21px}.wide .cards{width:1400px}.wide .card{max-width:440px}.wide .card>b{font-size:34px}.wide .card>div{font-size:26px}.wide .card small{font-size:19px}.wide .card canvas{width:96px;height:64px;margin:0 20px}.wide .card .fly{width:136px;margin:0}
-    .wide .verdict>.badge{width:104px;height:104px;padding:16px}.wide .verdict h2{font-size:30px}.wide .count,.wide .verdict dt,.wide .sum small{font-size:19px}.wide .verdict dd{font-size:23px}.wide .verdict .side{width:230px}.wide .sum h2,.wide .sum li{font-size:23px}.wide .sum li .badge{width:38px;height:38px;padding:6px}.wide .cheer{font-size:26px}
+    .wide #sent{font-size:19px}.wide #ui .bye .foot{font-size:16px}
+    .wide .sheet{width:1240px}.wide .sheet h2{font-size:28px}.wide .cheer{font-size:22px}.wide .trips h3,.wide .line .cols,.wide .score{font-size:23px}.wide .roles,.wide .sheet .note,.wide .line .cost,.wide div.cols{font-size:18px}.wide .line .why{font-size:20px}.wide .cols{grid-template-columns:5em 1fr 1fr 36px}.wide .badge{width:36px;height:36px}.wide .report .take{font-size:28px}.wide .feel{width:1080px}.wide .feel legend,.wide .feel .open,.wide .feel textarea{font-size:21px}.wide .feel fieldset div{grid-template-columns:repeat(5,64px)}.wide .feel label span{min-height:48px;font-size:22px}.wide .feel textarea{height:96px}
     .wide .web{width:760px}.wide .web .bar{font-size:21px}.wide .web .leg b{font-size:36px}.wide #phone{width:540px}
   }
   /* 很矮的橫放畫面，例如手機轉橫 */
@@ -287,19 +355,15 @@ const FORM_URL = "";
   .low .side{width:190px;gap:4px}
   .low .side:has(.ticket){width:264px}
   .low .side .opt,.low .side .next{min-height:42px;padding:4px 10px;font-size:17px}
-  .low .verdict>.badge{width:46px;height:46px;padding:8px}.low .verdict h2{font-size:18px;line-height:1.25}.low .verdict .side{width:104px}.low .verdict dl{margin-top:3px;gap:6px}.low .verdict dl>div{padding:2px 8px}.low .verdict dd{font-size:15px;line-height:1.25}.low .verdict dt,.low .count{line-height:1.2}
-  .low .sum h2{font-size:16px}.low .sum section{padding:3px 8px}.low .sum ul{margin-top:2px;gap:4px}.low .sum li{font-size:15px;line-height:1.15;gap:4px}.low .sum li .badge{width:22px;height:22px;padding:3px}.low .cheer{margin-top:3px;font-size:16px}
   .low .choices.list{flex-direction:row;align-self:center;margin:0;justify-content:center}
   .low .choices.list>*{min-width:120px}
   .low .hint{font-size:15px}
-  .low .cards{margin-bottom:6px}
   .low .choices>*{min-height:44px;padding-top:4px;padding-bottom:4px}
   .low .small{min-height:36px;padding:3px 10px}
-  .low .ticket{padding:2px 10px 0}
   .low .form{padding:8px 14px}
-  .low .card{padding:6px 14px}.low .card>b{font-size:18px}.low .card>div{margin-top:3px;padding-top:3px;font-size:16px}.low .card canvas{width:48px;height:32px;margin:0 10px}.low .card .fly{width:68px;margin:0}
-  .low .last{padding:6px 14px;gap:4px}.low .take{font-size:18px}.low .links>*{min-height:40px;padding:4px;font-size:16px}.low #sent{padding:3px 10px}.low .pair .plain{min-height:36px;padding:2px 14px}
-  .low .last .foot{display:none!important}
+  .low .bye .foot{display:none!important}
+  .low .bye .pair>*{min-height:30px;padding:0 10px}
+  .low .bye #sent{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:0 10px}
   .low #title{top:44px;font-size:15px}
   .low #stage:is([data-scene=look],[data-scene=call],[data-scene=end]) #title{opacity:0}
   .low #phone{margin:6px 12px 6px auto;border-radius:20px;padding:0 6px 6px}.low #phone .bar{padding:4px}.low #phone .bar button{min-height:38px}
@@ -310,13 +374,14 @@ const FORM_URL = "";
 <body>
 <div id="stage" tabindex="-1">
 <header id="hud"><nav class="nav" aria-label="網站選單"><div><a class="home" href="index.html">這班到底誰在飛？</a><a href="index.html">查詢航班</a><a href="game.html" aria-current="page">玩遊戲</a></div></nav>
-<div class="status"><ol id="steps" aria-label="遊戲進度"><li>準備</li><li>第一趟</li><li>第二趟</li><li>回顧</li></ol><button type="button" id="music" aria-pressed="false">聲音：關</button><button type="button" id="full">全螢幕</button></div></header>
+<div class="status"><ol id="steps" aria-label="遊戲進度"><li>準備</li><li>第一趟</li><li>第二趟</li><li>報表</li></ol><button type="button" id="music" aria-pressed="false">聲音：關</button><button type="button" id="full">全螢幕</button></div></header>
 <div id="view"><canvas id="scene" aria-hidden="true"></canvas><div id="marks"></div><h1 id="title"></h1></div>
 <main id="ui"></main>
 <div id="wipe" aria-hidden="true"></div>
 </div>
 <dialog id="leave" aria-labelledby="leaveText"><p id="leaveText"></p><button type="button" id="stay" class="next">留在遊戲</button><button type="button" id="go" class="plain"></button></dialog>
 <dialog id="result" aria-labelledby="resultText"><p id="resultText"></p><div id="line"></div><button type="button" id="resultOff" class="next">關閉</button></dialog>
+<dialog id="big" aria-label="機票"></dialog>
 <dialog id="phone" aria-label="遊戲裡的手機"><div class="bar"><span id="phoneNo"></span><button type="button" id="phoneOff">回到旅程</button></div></dialog>
 <script>
 "use strict";
@@ -336,14 +401,14 @@ const CHAT = [
 
 // ===== 進度和紀錄：存在這個瀏覽器裡，重新整理、旋轉手機都可以接著玩 =====
 // 名字和角色只在畫面上用，不會放進紀錄
-const KEY = "codeshare_game3", PLAYER = "codeshare_player", OUTBOX = "codeshare_outbox";
+const KEY = "codeshare_game4", PLAYER = "codeshare_player", OUTBOX = "codeshare_outbox";
 const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 const coin = () => crypto.getRandomValues(new Uint8Array(1))[0] < 128;
-const blank = () => ({at: 0, rec: null, code: "", play: 0, seq: 0, name: "", sex: "f", chat: {}, trip: 0, done: false,
+const blank = () => ({at: 0, rec: null, code: "", play: 0, seq: 0, name: "", sex: "f", chat: {}, trip: 0, done: false, feel: {a: [], text: "", state: ""},
   order: coin() ? ["BR2891", "HX1819"] : ["HX1819", "BR2891"], // 一半的人先BR2891
   sides: Array.from({length: 6}, coin), // 每題兩家航空公司的左右位置
-  trips: [0, 1].map(() => ({start: 0, end: 0, fine: false, phone: false, q: {}}))});
+  trips: [0, 1].map(() => ({start: 0, end: 0, tool: false, q: {}}))});
 let S = {...blank(), ...read(KEY, {})};
 const save = () => write(KEY, S);
 const toSec = ms => Math.max(0, Math.round(ms / 100) / 10);
@@ -368,13 +433,18 @@ function record() {
       o[`${p}${n}秒數`] = ok ? toSec(q.ms) : "";
     }
     o[`${p}總秒數`] = t.end ? toSec(t.end - t.start) : "";
-    o[`${p}點小字`] = t.start ? (t.fine ? "有" : "沒有") : "";
+    o[`${p}點小字`] = t.start ? "沒有" : ""; // 小字現在不能點開，欄位留著才跟舊紀錄對得上
   });
   o.玩完 = S.done ? "有" : "沒有";
+  o.第二趟打開查詢工具 = S.trips[1].start ? (S.trips[1].tool ? "有" : "沒有") : "";
+  // 感想按了送出才算，還沒送出的不會傳
+  ASK.forEach((_, i) => { o[`感想${i + 1}`] = S.feel.state === "已填" ? S.feel.a[i] : ""; });
+  o.改善建議 = S.feel.state === "已填" ? S.feel.text : "";
+  o.感想狀態 = S.feel.state;
   for (const k in o) o[k] = o[k] ?? "";
   return o;
 }
-const resultLine = () => Object.entries(record()).map(([k, v]) => `${k}：${v === "" ? "未填" : v}`).join("｜");
+const resultLine = () => Object.entries(record()).map(([k, v]) => `${k}：${v === "" ? "未填" : String(v).replace(/[\n｜]+/g, " ")}`).join("｜");
 
 // ===== 傳資料：只有按「同意並開始」才會傳，同一次遊玩在後台只會有一列，後面的會更新前面的 =====
 const canSend = () => S.rec === true && /^https:\/\/script\.google\.com\/.+\/exec$/.test(SEND_URL);
@@ -427,7 +497,7 @@ function sendState() {
   const box = document.getElementById("sent");
   if (!box) return;
   const ok = canSend() && !waiting()[myKey()], trying = sending && !ok;
-  box.innerHTML = ok ? `<p>已收到，謝謝你</p>` : trying ? `<p>正在送出紀錄，請先不要關掉</p>`
+  box.innerHTML = ok ? (S.feel.state === "已填" ? `<p>已收到，謝謝你</p>` : "") : trying ? `<p>正在送出紀錄，請先不要關掉</p>`
     : `<p>紀錄沒有自動送出，按一下複製傳給我</p><div class="pair"><button type="button" class="plain" id="copy">複製結果</button><button type="button" class="text" id="look">看內容</button></div><p class="note" id="msg" role="status"></p>`;
   if (!ok && !trying) { click("copy", copy); click("look", () => openResult(false)); }
   layout();
@@ -525,6 +595,7 @@ function face(g, mood, blink, side, sweatLeft, hat) {
     if (mood === "relief") { g.rect(x - 2, 38, 1, 2, LINE).rect(x - 1, 37, 3, 1, LINE).rect(x + 2, 38, 1, 2, LINE); return; }
     if (mood === "worry") { g.rect(x - 1, 37, 4, 6, "#3A2B45").rect(x - 1, 38, 2, 2, WHITE).rect(x + 1, 41, 1, 1, "#8C7FA8"); return; }
     if (blink) { g.rect(x - 1, 39, 4, 1, LINE); return; }
+    if (mood === "huh") { g.rect(x - 1, 36, 4, 6, "#3A2B45").rect(x + 1, 37, 2, 2, WHITE); return; }
     g.rect(x - 1, 35, 4, 7, "#3A2B45").rect(x, 34, 2, 1, "#3A2B45").rect(x - 1, 36, 2, 2, WHITE).rect(x + 1, 40, 1, 1, "#8C7FA8");
   };
   const xs = side ? [CX + 8] : [CX - 7, CX + 6];
@@ -536,13 +607,17 @@ function face(g, mood, blink, side, sweatLeft, hat) {
     (side ? [[CX + 6, 33 + (hat ? 1 : 0), 1]] : [[CX - 9, 33 + (hat ? 1 : 0), -1], [CX + 5, 33 + (hat ? 1 : 0), 1]]).forEach(([x, y, d]) => { for (let i = 0; i < 5; i++) g.set(x + i, y + (d < 0 ? 2 - Math.floor(i / 2) : Math.floor(i / 2)), LINE); });
     g.rect(m - 2, 45, 4, 1, "#9C4A48").rect(m - 3, 46, 1, 1, "#9C4A48").rect(m + 2, 46, 1, 1, "#9C4A48");
     const e = hat ? 9 : 0, d = side ? CX + (hat ? 1 : -6) : (sweatLeft ? -1 : 1) * (hat ? 13 : 16) + CX; g.rect(d, 27 + e, 1, 1, "#8FD0F5").rect(d - 1, 28 + e, 3, 2, "#8FD0F5").rect(d - 1, 30 + e, 3, 2, "#6BB9EA").rect(d - 1, 29 + e, 1, 1, WHITE);
+  } else if (mood === "huh") { // 疑惑：一邊眉毛挑高、嘴巴歪一邊，頭旁邊有問號
+    const e = hat ? 1 : 0; (side ? [[CX + 6, 32 + e]] : [[CX - 9, 34 + e], [CX + 5, 31 + e]]).forEach(([x, y]) => g.rect(x, y, 5, 1, LINE));
+    g.rect(m - 2, 46, 3, 1, "#9C4A48").rect(m + 1, 45, 2, 1, "#9C4A48");
+    const q = side ? CX - 24 : CX + 21; g.rect(q, 13, 5, 2, MID).rect(q + 4, 15, 2, 3, MID).rect(q + 2, 18, 3, 2, MID).rect(q + 2, 20, 2, 2, MID).rect(q + 2, 24, 2, 2, MID);
   } else if (mood === "relief") { g.rect(m - 3, 44, 6, 1, "#8C3B42").rect(m - 2, 45, 4, 2, "#D8606A").rect(m - 1, 47, 2, 1, "#8C3B42"); }
   else g.rect(m - 2, 45, 4, 1, "#9C4A48").rect(m - 3, 44, 1, 1, "#9C4A48").rect(m + 2, 44, 1, 1, "#9C4A48");
 }
 
-function sprite(kind, {view = "front", pose = "", mood = "ok", step = 0, blink = false, bag, breath = false} = {}) {
+function sprite(kind, {view = "front", pose = "", mood = "ok", step = 0, blink = false, bag, breath = false, headset = false} = {}) {
   const c = bag === undefined ? CAST[kind] : {...CAST[kind], case: bag}, g = new Grid(PW, PH), side = view === "side", shoe = c.shoe || SHOE, walk = pose === "walk";
-  const raised = ["ticket", "phone", "wave", "show"].includes(pose), left = raised || !!c.bag, reach = pose === "reach";
+  const raised = ["ticket", "phone", "wave", "show", "clap"].includes(pose), left = raised || !!c.bag, reach = pose === "reach";
   const swing = walk ? [9, 0, -9, 0][step] : 0, lift = walk ? [0, 4, 0, 4][step] : 0, up = walk && step % 2 ? -1 : 0;
   const Y = y => y + up;
   // --- 在身體後面的東西 ---
@@ -559,7 +634,7 @@ function sprite(kind, {view = "front", pose = "", mood = "ok", step = 0, blink =
   const hand = (x, y) => g.part(q => q.ell(x, Y(y), 3.4, 3.4, SKIN));
   if (side && !raised && c.case) { arm([[CX - 1, 57], [CX - 13, 66], [CX - 22, 60]], dark(sleeve, .2)); hand(CX - 25, 58); }
   else if (side && !raised) { const a = -swing * .8; hand(CX + a + 1, 74); arm([[CX, 57], [CX + a, 69]], dark(sleeve, .2)); }
-  if (!side) { if (c.case && left) { arm([[CX - 11, 56], [CX - 18, 65], [CX - 23, 61]]); hand(CX - 26, 58); } else { hand(CX - 16, 74); arm([[CX - 11, 56], [CX - 16, 70]]); } if (c.case && !left) { arm([[CX + 11, 56], [CX + 18, 65], [CX + 23, 61]]); hand(CX + 25, 58); } else if (!raised) { hand(CX + 16, 74); arm([[CX + 11, 56], [CX + 16, 70]]); } }
+  if (!side) { if (c.case && left) { arm([[CX - 11, 56], [CX - 18, 65], [CX - 23, 61]]); hand(CX - 26, 58); } else if (pose !== "clap") { hand(CX - 16, 74); arm([[CX - 11, 56], [CX - 16, 70]]); } if (c.case && !left) { arm([[CX + 11, 56], [CX + 18, 65], [CX + 23, 61]]); hand(CX + 25, 58); } else if (!raised) { hand(CX + 16, 74); arm([[CX + 11, 56], [CX + 16, 70]]); } }
   // --- 身體 ---
   const L = side ? CX - 9 : CX - 12, Rr = side ? CX + 9 : CX + 12;
   if (c.top === "coat") {
@@ -616,11 +691,12 @@ function sprite(kind, {view = "front", pose = "", mood = "ok", step = 0, blink =
   }
   face(h, mood, blink, side, pose === "phone", c.hat);
   if (c.glasses) (side ? [CX + 8] : [CX - 7, CX + 6]).forEach(x => { h.rect(x - 3, 33, 8, 1, "#4A4F68").rect(x - 3, 42, 8, 1, "#4A4F68").rect(x - 4, 34, 1, 8, "#4A4F68").rect(x + 5, 34, 1, 8, "#4A4F68"); }), side || h.rect(CX - 1, 37, 2, 1, "#4A4F68");
-  if (pose === "head") { h.part(q => q.rect(side ? CX - 9 : CX - 20, 34, 5, 9, "#4A4F68")); if (!side) h.part(q => q.rect(CX + 16, 34, 5, 9, "#4A4F68")); for (let i = 0; i < 9; i++) h.rect(CX - 17 + i, 43 + Math.floor(i / 2), 2, 1, "#4A4F68"); h.rect(CX - 9, 47, 4, 2, "#4A4F68"); }
-  for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) { const v = h.d[y * PW + x]; if (v) g.set(x, Y(y), v); }
+  if (pose === "head" || headset) { h.part(q => q.rect(side ? CX - 9 : CX - 20, 34, 5, 9, "#4A4F68")); if (!side) h.part(q => q.rect(CX + 16, 34, 5, 9, "#4A4F68")); for (let i = 0; i < 9; i++) h.rect(CX - 17 + i, 43 + Math.floor(i / 2), 2, 1, "#4A4F68"); h.rect(CX - 9, 47, 4, 2, "#4A4F68"); }
+  for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) { const v = h.d[y * PW + x]; if (v) g.set(x, Y(y) + (pose === "bow" ? 9 : 0), v); } // 鞠躬時頭往下
   // --- 舉起來的手，畫在最前面 ---
   if (raised) {
     const sx = side ? CX : CX + 11;
+    if (pose === "clap") { const d = step ? 3 : 10; [-1, 1].forEach(k => { arm([[CX + k * 11, 56], [CX + k * 17, 65], [CX + k * (d + 3), 63]]); hand(CX + k * d, 61); }); }
     if (pose === "wave") { const w = step % 2 ? 4 : 0; arm([[sx, 57], [sx + 11, 54], [sx + 14 + w, 42]]); hand(sx + 15 + w, 37); }
     if (pose === "phone") { arm([[sx, 58], [sx + 12, 62], [sx + 9, 49]]); g.part(q => q.poly([[sx + 5, 32], [sx + 11, 31], [sx + 12, 47], [sx + 6, 48]], "#3A4258")).rect(sx + 10, 34, 1, 10, "#8FB9E6"); hand(sx + 9, 45); }
     if (pose === "ticket") { arm([[sx, 58], [sx + 7, 67], [sx + 11, 62]]); g.part(q => q.rect(sx + 5, 44, 23, 15, "#FFFFFF"), {shade: false}); g.rect(sx + 5, 44, 23, 4, "#4C8BD0").rect(sx + 8, 50, 8, 2, "#33294A").rect(sx + 8, 54, 12, 1, "#9DB4D0").rect(sx + 22, 48, 1, 2, "#9DB4D0").rect(sx + 22, 51, 1, 2, "#9DB4D0").rect(sx + 22, 54, 1, 2, "#9DB4D0"); hand(sx + 12, 60); }
@@ -673,18 +749,6 @@ function airplane(who, gear = false) {
   g.part(q => q.poly([[63, 65], [56, 65], [50, 55], [54, 55]], a), {line: dark(a, .55)}); g.rect(51, 56, 3, 2, b);
   return g;
 }
-// 小卡片用的簡化版：線條少、外框深，白底也看得清楚
-function miniPlane(who) {
-  const {a, b} = PAINT[who], g = new Grid(68, 32), k = "#22304F";
-  g.part(q => q.poly([[20, 14], [15, 11], [8, 1], [3, 1], [6, 14]], a), {line: k}); g.poly([[13, 9], [10, 5], [5, 5], [6, 9]], b);
-  g.part(q => q.poly([[2, 13], [54, 13], [60, 15], [64, 18], [63, 20], [58, 21], [18, 21], [8, 17]], "#FFFFFF"), {shade: false, line: k});
-  g.rect(18, 19, 42, 1, a).rect(19, 20, 39, 1, "#B4C2D4"); g.poly([[2, 13], [18, 13], [13, 20], [8, 17]], a).poly([[17, 13], [21, 13], [16, 21], [12, 20]], b);
-  for (let i = 0; i < 8; i++) g.rect(23 + i * 4, 15, 2, 2, k); g.poly([[56, 14], [60, 16], [61, 17], [56, 17]], k);
-  g.part(q => q.rect(32, 24, 10, 5, a), {line: k}).rect(40, 24, 2, 5, b);
-  g.part(q => q.poly([[42, 20], [30, 20], [14, 27], [19, 28]], "#DCE5F0"), {line: k});
-  g.part(q => q.poly([[13, 15], [8, 15], [1, 18], [4, 19]], "#DCE5F0"), {line: k});
-  return g;
-}
 // 人物和飛機的圖畫好一次就存起來，之後直接貼上去
 const album = {};
 const picture = (key, make) => album[key] ||= (() => { const g = make(), c = document.createElement("canvas"); c.width = g.w; c.height = g.h; g.draw(c.getContext("2d")); return c; })();
@@ -698,15 +762,15 @@ function paste(img, x, y, w, h) {
   ctx.imageSmoothingEnabled = true; ctx.drawImage(big, x, y, w, h);
 }
 // 人物，x是中間、y是腳底，who是CAST裡的名字
-function person(x, y, {who, view: side = "front", pose = "", face = "ok", walk = 0, flip = false, bag: box} = {}) {
+function person(x, y, {who, view: side = "front", pose = "", face = "ok", walk = 0, flip = false, bag: box, headset = false, k = 1, up = 0, beat = 5} = {}) {
   x = Math.round(x); y = Math.round(y);
   if (walk) { side = "side"; pose = "walk"; }
-  const o = {view: side, pose, mood: face, bag: box, blink: (now + x) % 4 < .15, breath: !walk && Math.sin(now * 2 + x) > .6,
-    step: walk ? Math.floor(now * 7) % 4 : pose === "wave" ? Math.floor(now * 5) % 2 : 0};
-  glow(.2, () => r(x - 10, y - 1, 20, 2, "#000"));
+  const o = {view: side, pose, mood: face, bag: box, headset, blink: (now + x) % 4 < .15, breath: !walk && Math.sin(now * 2 + x) > .6,
+    step: walk ? Math.floor(now * 7) % 4 : pose === "wave" ? Math.floor(now * 5) % 2 : pose === "clap" ? Math.floor(now * beat + x) % 2 : 0};
+  glow(.2, () => r(x - 10 * k, y - 1, 20 * k, 2, "#000"));
   const img = picture(who + JSON.stringify(o), () => sprite(who, o));
-  ctx.save(); ctx.translate(x, y); if (flip) ctx.scale(-1, 1);
-  paste(img, -PW / 4, -PH / 2 + 2, PW / 2, PH / 2);
+  ctx.save(); ctx.translate(x, y - Math.round(up)); if (flip) ctx.scale(-1, 1);
+  paste(img, -PW / 4 * k, (-PH / 2 + 2) * k, PW / 2 * k, PH / 2 * k);
   ctx.restore();
 }
 const CASE = "#4F86C6"; // 男生和女生在機場拉的行李箱，「都可以」用自己的
@@ -714,7 +778,7 @@ const me = (x, y, o = {}) => person(x, y, {who: S.sex, face: mood, bag: null, ..
 const meBag = (x, y, o = {}) => me(x, y, {bag: S.sex === "x" ? undefined : CASE, ...o});
 const crew = (name, x, y, o = {}) => person(x, y, {who: name === EVA ? "eva" : name === HKA ? "hka" : "blue", pose: hot === name ? "wave" : "", ...o});
 const bag = (x, y, c = CASE) => paste(picture("bag" + c, () => luggage(c)), x, y - 22, 9.5, 23);
-// 飛機預設是中性的藍色，只有旅程回顧和結尾才會給航空公司的代表色
+// 飛機都用中性的藍色
 const PLANE = {[EVA]: "eva", [HKA]: "hka"};
 function plane(x, y, k = 1, who = "plain", gear = false) {
   const m = Math.max(1, Math.round(k * Q / 2)) / Q; // 一格圖剛好對齊螢幕的點
@@ -799,24 +863,24 @@ let walkX = null, goal = ""; // 主角在大廳的位置
 function hall(names, busy = true) {
   const top = G - 10;
   bands(0, 0, W, top, ["#E2EDF8", "#D8E6F4", "#CEDFF0"]);
-  const wy = Math.min(T + 14, G - 92), ww = 44;
+  const wy = Math.min(T + 14, G - 92), ww = 44, late = names && isNight(), early = names && !late, puff = late ? "#33487C" : early ? "#FFF1E6" : WHITE;
   // 落地窗和窗外
-  for (let i = -1, x = W / 2 - ww / 2 - Math.ceil(W / 2 / (ww + 6)) * (ww + 6); x < W; x += ww + 6, i++) { bands(x, wy, ww, top - wy - 6, ["#8DBDE8", "#A6CDEE", "#C1DDF4", "#DCECF8"]); ctx.save(); ctx.beginPath(); ctx.rect(x, wy, ww, top - wy - 6); ctx.clip(); cloud(drift(40, 3, 40), wy + 12); cloud(drift(190, 2, 40), wy + 26); r(x, top - 24, ww, 20, "#9FB6C9"); plane(drift(60, 6, 110), top - 45, 1, "plain", true); ctx.restore(); beam(x + 6, wy, 5, top - wy - 6, -4, WHITE, .3); r(x + ww / 2, wy, 1, top - wy, "#EEF4FA"); r(x, wy + (top - wy) * .4, ww, 1, "#EEF4FA"); }
+  for (let i = -1, x = W / 2 - ww / 2 - Math.ceil(W / 2 / (ww + 6)) * (ww + 6); x < W; x += ww + 6, i++) { bands(x, wy, ww, top - wy - 6, names ? heaven() : ["#8DBDE8", "#A6CDEE", "#C1DDF4", "#DCECF8"]); ctx.save(); ctx.beginPath(); ctx.rect(x, wy, ww, top - wy - 6); ctx.clip(); if (late) { stars(0, wy, W, (top - wy) * .55, 60); moon(W * .72, wy + 16, 7); } if (early) { halo(W * .3, top - 34, 26, "#FFE9C9", .3); disc(W * .3, top - 34, 8, "#FFF0D2"); } cloud(drift(40, 3, 40), wy + 12, 1, puff); cloud(drift(190, 2, 40), wy + 26, 1, puff); r(x, top - 24, ww, 20, late ? "#1B2A4D" : "#9FB6C9"); if (late) for (let a = 0; a < ww; a += 11) r(x + a + 3, top - 23, 2, 1, "#F6C9A0"); plane(drift(60, 6, 110), top - 45, 1, "plain", true); ctx.restore(); beam(x + 6, wy, 5, top - wy - 6, -4, WHITE, late ? .08 : .3); r(x + ww / 2, wy, 1, top - wy, "#EEF4FA"); r(x, wy + (top - wy) * .4, ww, 1, "#EEF4FA"); }
   // 挑高的天花板和燈
   r(0, 0, W, Math.max(4, wy - 8), "#B4C9DF"); for (let x = (W / 2 % 34) - 34; x < W; x += 34) { r(x, 0, 2, wy - 8, "#9CB5CF"); r(x + 10, wy - 9, 16, 2, WHITE); beam(x + 8, wy - 7, 20, 22, 0, WHITE, .16); } r(0, wy - 9, W, 1, "#8FA9C6");
   bands(0, top, W, H - top, ["#B9CCE0", "#AEC3DA", "#A2B9D3", "#97AFCB"]);
-  for (let x = (W / 2 % 50) - 50; x < W; x += 50) beam(x + 6, top, 30, H - top, -26, WHITE, .2);
+  for (let x = (W / 2 % 50) - 50; x < W; x += 50) beam(x + 6, top, 30, H - top, -26, early ? "#FFE9CF" : WHITE, late ? .06 : .2);
   for (let i = 0; i < 3; i++) glow(.35, () => r(0, top + 9 + i * i * 7 + i * 6, W, 1, "#8AA3C0"));
   if (names && names.length) { // 航班看板的底，字是另外放上去的
     const bw = tall ? Math.max(116, Math.ceil(238 / view.dataset.px)) : 128, by = tall ? T + 2 : T + 3, x = (W - bw) / 2; r(x + 14, 0, 2, by, "#7089A6"); r(x + bw - 16, 0, 2, by, "#7089A6"); spot("board", x, by, bw, tall ? Math.max(14, Math.min(32, G - 78 - by)) : 32);
   }
-  if (busy) { traveler(0, drift(20, 9, 60), top + 1); traveler(1, W + 30 - ((now * 7 + 90) % (W + 60)), top + 1, true); if (!tall) traveler(2, drift(W * .6, 6, 60), top + 1); }
+  if (busy && !names) { traveler(0, drift(20, 9, 60), top + 1); traveler(1, W + 30 - ((now * 7 + 90) % (W + 60)), top + 1, true); if (!tall) traveler(2, drift(W * .6, 6, 60), top + 1); }
   if (names) {
     const xs = hallDesks();
     names.forEach((n, i) => counter(n, xs[i]));
     const post = x => { r(x, G - 16, 2, 17, "#5E769B"); r(x - 1, G, 4, 2, "#5E769B"); };
     if (tall) [xs[0] + DESK + 4, xs[1] - 6].forEach(post);
-    else [[xs[0] + DESK + 6, 0], [xs[1] - 40, 1]].forEach(([x, i]) => { r(x, G - 14, 34, 2, "#4C78B4"); post(x); post(x + 32); person(x + (i ? 8 : 24), G - 2, {who: i ? "t4" : "t1", view: "side", flip: !i}); });
+    else [[xs[0] + DESK + 52, "t1", 1], [xs[1] - 52, "t4", 0]].forEach(([x, who, flip]) => { r(x - 17, G - 14, 34, 2, "#4C78B4"); post(x - 17); post(x + 15); person(x, G - 2, {who, view: "side", flip: !!flip, bag: null}); });
   }
 }
 const ground = () => G + (tall ? 5 : 8);
@@ -830,21 +894,25 @@ function hallMe(names) {
 }
 function silhouettes() { if (tall) return; glow(.92, () => { plant(16, H + 4, 1.5, "#28536B", "#1D3557"); plant(W - 18, H + 4, 1.5, "#28536B", "#1D3557"); }); }
 
-function sunset(h) { bands(0, 0, W, h, ["#4B4F8C", "#75609A", "#A8729C", "#D98A8E", "#F2A886", "#F8C6A0"]); }
+// 天色跟著這一趟的起飛時間：21:40是夜景，07:00是清晨
+const isNight = () => FLIGHT[S.order[S.trip]].time > "18:00";
+const heaven = () => isNight() ? ["#0C1838", "#13234A", "#1D3260", "#2A4274", "#3A5288"] : ["#7FA3DC", "#A5BCE6", "#D2CBE4", "#F2CFCB", "#FBE3C6"];
+const stars = (x, y, w, h, n) => { for (let i = 0; i < n; i++) if (Math.sin(now * 1.5 + i * 3) > -.5) r(x + rnd(i) * (w - 1), y + rnd(i + 60) * h, 1, 1, "#DCE8FA"); };
+const moon = (x, y, R) => { for (let b = -R; b <= R; b++) for (let a = -R; a <= R; a++) if (a * a + b * b <= R * R && (a - R * .5) ** 2 + (b + R * .3) ** 2 > (R * .85) ** 2) r(x + a, y + b, 1, 1, "#F4EFE4"); };
 function gateScene(paint) {
-  const base = G - 16;
-  sunset(base);
-  const sx = tall ? W * .3 : W * .36, sy = base - 24; halo(sx, sy, 34, "#FFE3C8", .22); disc(sx, sy, 11, "#FFDCB8");
-  cloud(drift(10, 1.5, 60), T + 14, 1, "#E7A7A0"); cloud(drift(W * .6, 1, 70), T + 26, 1, "#C98AA0");
-  r(0, base - 20, W, 6, "#6D5B86"); for (let i = 0; i < 12; i++) r(i * W / 11, base - 24 - rnd(i) * 7, 14, 12, "#5F5180");
-  bands(0, base - 15, W, 15, ["#8E7C96", "#7F708F"]); for (let x = 6; x < W; x += 22) r(x, base - 5, 10, 1, "#E9D3D3");
+  const base = G - 16, n = isNight();
+  bands(0, 0, W, base, heaven());
+  const sx = tall ? W * .3 : W * .36, sy = base - 24; if (n) { stars(0, T, W, base * .55, 40); moon(sx, T + 24, 9); } else { halo(sx, sy, 34, "#FFE9C9", .28); disc(sx, sy, 11, "#FFF0D2"); }
+  cloud(drift(10, 1.5, 60), T + 14, 1, n ? "#2B3E6E" : "#FFF1E6"); cloud(drift(W * .6, 1, 70), T + 26, 1, n ? "#24355F" : "#F6D9D6");
+  r(0, base - 20, W, 6, n ? "#16223F" : "#A9AECB"); for (let i = 0; i < 12; i++) { const y = base - 24 - rnd(i) * 7; r(i * W / 11, y, 14, 12, n ? "#111C38" : "#9BA3C4"); if (n) { r(i * W / 11 + 3, y + 3, 2, 1, "#F6C9A0"); r(i * W / 11 + 9, y + 5, 2, 1, "#F6C9A0"); } }
+  bands(0, base - 15, W, 15, n ? ["#2B3757", "#25304E"] : ["#B4B8C9", "#A5AABF"]); for (let x = 6; x < W; x += 22) { r(x, base - 5, 10, 1, n ? "#8C97B5" : WHITE); if (n) r(x + 14, base - 9, 2, 2, "#7FC0FF"); }
   const mx = tall ? W / 2 + 14 : W / 2 + 34, k = tall ? 1 : 1.25;
   plane(mx - 10 - 104 * k, base - 2 - 38 * k, k, paint, true);
   const car = drift(0, 11, 30); r(car, base - 9, 16, 5, "#5B7FA8"); r(car + 11, base - 13, 6, 5, "#C9DBEE"); r(car + 2, base - 4, 3, 2, INK); r(car + 11, base - 4, 3, 2, INK); r(car - 14, base - 8, 11, 4, "#8FA6C2");
   // 窗框
   for (let x = (W / 2 % 62) - 62; x < W; x += 62) r(x, 0, 3, base, "#2C3F66"); r(0, Math.max(0, T - 2), W, 3, "#2C3F66"); r(0, base, W, 4, "#22345A");
   bands(0, base + 4, W, H - base - 4, ["#5E6C93", "#525F87", "#46537A"]);
-  for (let x = (W / 2 % 62) - 62; x < W; x += 62) beam(x + 8, base + 4, 46, H - base, 30, "#F8B898", .17);
+  for (let x = (W / 2 % 62) - 62; x < W; x += 62) beam(x + 8, base + 4, 46, H - base, 30, n ? "#9DB8E8" : "#FFE3C0", n ? .07 : .2);
   // 登機門櫃檯和招牌
   const gx = tall ? W - 50 : Math.min(W - 60, W / 2 + 92);
   r(gx, G - 74, 48, 16, NAVY); r(gx, G - 59, 48, 1, BLUE); r(gx + 4, G - 58, 2, 60, "#3B4F78"); r(gx + 42, G - 58, 2, 60, "#3B4F78"); spot("gate", gx, G - 74, 48, 15);
@@ -854,29 +922,52 @@ function gateScene(paint) {
   if (tall) { person(24, G, {who: "t4"}); seats(5, 3); }
   else { [[30, 0], [62, 1], [W / 2 - 74, 2]].forEach(([x, i]) => person(x, G - 1, {who: ["t4", "t1", "t2"][i], bag: null})); seats(8, Math.max(4, Math.floor((W / 2 - 60) / 15))); }
   meBag(mx, ground());
-  if (!tall) glow(.95, () => { for (let i = 0; i < 4; i++) { r(-6 + i * 24, H - 16, 21, 20, "#1B2A4D"); r(-6 + i * 24, H - 16, 21, 2, "#C98A86"); } plant(W - 16, H + 6, 1.6, "#1E3A55", "#16264A"); });
+  if (!tall) glow(.95, () => { for (let i = 0; i < 4; i++) { r(-6 + i * 24, H - 16, 21, 20, "#1B2A4D"); r(-6 + i * 24, H - 16, 21, 2, "#6D8FC0"); } plant(W - 16, H + 6, 1.6, "#1E3A55", "#16264A"); });
 }
-function skyScene(paint, night) {
-  if (night) bands(0, 0, W, H, ["#1A2A56", "#2B3E72", "#4D5A90", "#8A7AA3", "#D79C9A", "#F3BE9F"]);
-  else sunset(H);
-  for (let i = 0; i < 26; i++) if (Math.sin(now * 1.5 + i * 3) > -.4) glow(night ? .9 : .4, () => r(rnd(i) * W, rnd(i + 60) * H * .4, 1, 1, WHITE));
+function skyScene() {
+  const n = isNight(), day = !n;
+  bands(0, 0, W, H, heaven());
+  if (!day) for (let i = 0; i < 26; i++) if (Math.sin(now * 1.5 + i * 3) > -.4) glow(.9, () => r(rnd(i) * W, rnd(i + 60) * H * .4, 1, 1, WHITE));
   const s = tall ? 1 : 1.5, y = (H - (tall ? 0 : H - G)) * .42;
-  halo(W * .76, G - 24, 40, "#FFE3C8", .16); disc(W * .76, G - 24, 13, "#FFDCB8");
-  cloud(drift(20, -0 + 4, 80), T + 18, 1.5, "#C58CA3"); cloud(drift(W * .7, 3, 90), y + 34, 2, "#DE9E9C");
-  const pair = () => { // 兩架各自對齊下面的班號卡片，不超出畫面也不擋到卡片
-    const px = +view.dataset.px, cards = $$(".card").map(c => c.getBoundingClientRect()), v = view.getBoundingClientRect();
-    if (cards.length > 1) {
-      const top = T + 2, room = (Math.min(v.bottom, cards[0].top) - v.top) / px - top - 5, col = Math.min(cards[1].left + cards[1].width / 2 - cards[0].left - cards[0].width / 2, cards[0].left * 2 + cards[0].width) / px - 4;
-      const fit = Math.min(col / AW, room / 70, 1) * Q, m = (fit >= 3 ? Math.floor(fit) : Math.floor(fit * 4) / 4) / Q;
-      cards.forEach((c, i) => paste(picture("plane" + paint[i] + false, () => airplane(paint[i])), Math.round((c.left + c.width / 2 - v.left) / px - AW * m / 2), Math.round(top + (room - 70 * m) * .55 - 3 * m) + wave(1.5, 2, i * 1.7), AW * m, AH * m));
-    } };
-  if (!night) { const k = tall ? 1.4 : 1.75, py = Math.max(T + 4, y - 22 * k); plane(W / 2 - 54 * k, py + wave(1.5, 2), k); for (let i = 0; i < 6; i++) glow(.35, () => r(W / 2 - 54 * k - 14 - ((now * 40 + i * 17) % 60), py + 17 * k + i * 4, 10, 1, WHITE)); }
+  if (n) moon(W * .8, T + 22, 11); else { halo(W * .76, G - 24, 40, "#FFE9C9", .3); disc(W * .76, G - 24, 13, "#FFF0D2"); }
+  cloud(drift(20, -0 + 4, 80), T + 18, 1.5, n ? "#2B3E6E" : "#FFF1E6"); cloud(drift(W * .7, 3, 90), y + 34, 2, n ? "#33487C" : "#FBE4DC");
+  { const k = tall ? 1.4 : 1.75, py = Math.max(T + 4, y - 22 * k); plane(W / 2 - 54 * k, py + wave(1.5, 2), k); for (let i = 0; i < 6; i++) glow(.35, () => r(W / 2 - 54 * k - 14 - ((now * 40 + i * 17) % 60), py + 17 * k + i * 4, 10, 1, WHITE)); }
   // 下面的海和城市
-  bands(0, G - 8, W, H - G + 8, ["#7D6A97", "#66598B", "#514C7E", "#3E4170"]);
-  for (let i = 0; i < 16; i++) { const h = 5 + rnd(i + 11) * 13; r(i * W / 15 - 6, G - 7 - h, 12, h, "#574C7F"); if (i % 2) r(i * W / 15 - 2, G - 4 - h, 2, 2, "#F8C6A0"); }
-  for (let i = 0; i < 18; i++) r(((rnd(i) * W) + wave(.8, 4, i) + W) % W, G + rnd(i + 5) * (H - G), 9, 1, "#A88AA8");
-  cloud(-10 + wave(.3, 6), H - 14, 3, "#EBC3BF"); cloud(W - 84 + wave(.3, 6, 2), H - 20, 3, "#E2B0B4");
-  if (night) pair(); // 最後才畫，不會被城市和雲擋到
+  bands(0, G - 8, W, H - G + 8, n ? ["#1B2B52", "#172547", "#131F3D", "#0F1932"] : ["#A9BFDD", "#93AED2", "#7F9DC6", "#6C8CB8"]);
+  for (let i = 0; i < 16; i++) { const h = 5 + rnd(i + 11) * 13; r(i * W / 15 - 6, G - 7 - h, 12, h, n ? "#0D1730" : "#8093BC"); if (n || i % 2) r(i * W / 15 - 2, G - 4 - h, 2, 2, day ? "#DDE8F6" : "#F8C6A0"); }
+  for (let i = 0; i < 18; i++) r(((rnd(i) * W) + wave(.8, 4, i) + W) % W, G + rnd(i + 5) * (H - G), 9, 1, n ? "#4A5F94" : "#D6E3F2");
+  cloud(-10 + wave(.3, 6), H - 14, 3, n ? "#3A4F83" : "#FFF6EE"); cloud(W - 84 + wave(.3, 6, 2), H - 20, 3, n ? "#31457A" : "#FBE9E0");
+}
+
+// ===== 謝幕：不管答對幾題都一樣，主角在最前面，其他人從兩邊走出來拍手 =====
+let bowAt = 0; // 謝幕從什麼時候開始
+const PAPER = ["#FFD23F", "#F59AB0", "#8FC0EA", "#FFFFFF", "#B9A3E3", "#F6B26B"];
+function curtain() {
+  const still = calm.matches, e = still ? 99 : now - bowAt, mid = W / 2, far = G - (tall ? 82 : 22);
+  bands(0, 0, W, far, ["#4B4F8C", "#75609A", "#A8729C", "#D98A8E", "#F2A886", "#F8C6A0"]);
+  const sx = W * .78; halo(sx, far - 10, 38, "#FFE3C8", .2); disc(sx, far - 10, 13, "#FFDCB8");
+  cloud(drift(20, 2, 60), T + 12, 1.5, "#C58CA3"); cloud(drift(W * .6, 1.500, 70), T + 34, 1, "#E7A7A0");
+  plane(drift(W * .55, 9, 130), Math.max(T + 2, far - (tall ? 100 : 104)), 1); // 藍色的，不偏向哪一家
+  // 遠方的航廈和停機坪
+  r(0, far - 5, W, 6, "#6D5B86"); for (let i = 0; i < 12; i++) { const h = 6 + rnd(i) * 8; r(i * W / 11 - 4, far - h, 15, h, "#5F5180"); r(i * W / 11, far - h + 3, 2, 1, "#F8C6A0"); r(i * W / 11 + 5, far - h + 3, 2, 1, "#F8C6A0"); }
+  bands(0, far, W, H - far, ["#A08AA0", "#8F7C98", "#7F6E8F", "#706386"]);
+  for (let x = 4; x < W; x += 26) r(x, far + 5, 13, 1, "#EBD5CF");
+  for (let i = 0; i < 8; i++) glow(.5, () => r(mid - 2 - i * 2, far + 12 + i * (H - far) / 8, 4 + i * 4, 3, "#FFD98A"));
+  const papers = (from, to) => { if (!still) for (let i = from; i < to; i++) { const y = (rnd(i) * (H + 20) + now * (9 + rnd(i + 9) * 9)) % (H + 20) - 10, x = rnd(i + 50) * W + wave(1.300, 5, i), flat = Math.sin(now * 4 + i) > 0; glow(Math.min(1, e / 1.500), () => r(x, y, flat ? 3 : 2, flat ? 2 : 3, PAPER[i % PAPER.length])); } };
+  papers(0, tall ? 30 : 46);
+  // 兩家的地勤和客服左右各一組，離中間一樣遠；手機直放排成前後兩排
+  const [a, b] = S.sides[0] ? ["eva", "hka"] : ["hka", "eva"], gap = Math.min(52, (W / 2 - 18) / 3), back = G - 66;
+  const row = tall
+    ? [[a + "m", -W * .375, back, 4.600], ["friend", -W * .125, back, 5.300], ["blue", W * .125, back, 4.900], [b + "m", W * .375, back, 5.600], [a, -W * .33, G, 5], [b, W * .33, G, 5.800]]
+    : [[a + "m", -gap * 3, G - 5, 4.600], [a, -gap * 2, G - 5, 5], ["friend", -gap, G - 5, 5.300], ["blue", gap, G - 5, 4.900], [b, gap * 2, G - 5, 5.800], [b + "m", gap * 3, G - 5, 5.600]];
+  row.forEach(([who, dx, y, beat]) => {
+    const side = Math.sign(dx), left = Math.max(0, mid + 24 - Math.abs(dx) - e * 85), box = {who, bag: null, headset: who.endsWith("m"), face: "relief"}; // 還要走多遠
+    left > 0 ? person(mid + dx + side * left, y, {...box, walk: 1, flip: side > 0}) : person(mid + dx, y, {...box, pose: "clap", beat});
+  });
+  // 主角：走到最前面變大，之後揮手，偶爾跳兩下、鞠躬
+  const near = Math.min(1, e / 1.400), t = still ? 0 : (e - 1.400) % 8, jump = near === 1 && t > 3 && t < 4.200, bow = near === 1 && t > 6 && t < 7.200;
+  me(mid, G - 8 + near * (tall ? 10 : 6), {k: 1 + near * .3, face: "relief", bag: null, pose: bow ? "bow" : "wave", up: jump ? Math.abs(Math.sin((t - 3) / .6 * Math.PI)) * 7 : 0});
+  papers(60, tall ? 66 : 70);
 }
 
 const SCENE = {
@@ -953,37 +1044,21 @@ const SCENE = {
     [-22, 16].forEach((a, i) => { r(x + a, G - 15, 7, 6, WHITE); r(x + a + 7, G - 13, 2, 3, WHITE); glow(.5, () => { r(x + a + 2 + wave(3, 1, i), G - 19, 1, 2, WHITE); r(x + a + 4 + wave(3, 1, i + 2), G - 22, 1, 2, WHITE); }); });
     if (!tall) { plant(20, H + 4, 1.7, "#1F3F55", "#16304A"); plant(W - 20, H + 4, 1.5, "#1F3F55", "#16304A"); }
   },
-  // 以下是旅程回顧，這時候才會出現兩家顏色的飛機
-  reveal() { gateScene(PLANE[FLIGHT[S.order[act[0]]].fly]); },
-  talk() {
-    // 左邊是房間裡的你，右邊是電話另一頭
-    room(false); const cx = W / 2; windowAt(tall ? 14 : cx * .3, Math.max(T + 12, G - 92), tall ? 40 : 56, 42, false); bag(cx * .5 - 30, G + 2); me(cx * .5 + 4, G + 2, {pose: "phone"});
-    const c = LOOK[who2] || PLAIN; bands(cx, 0, W - cx, H, ["#E9F0F8", "#DDE8F4", "#D1DFEF"]); const m = cx * 1.5;
-    if (!tall) for (let i = 0; i < 3; i++) { const x = cx + 14 + i * (cx / 3); r(x, T + 22, cx / 3 - 12, 22, "#B9CDE2"); r(x + 2, T + 24, cx / 3 - 16, 18, "#EEF4FA"); }
-    r(cx, G - 10, W, H, "#A9BDD4"); r(m - 28, G - 76, 56, 15, c.main); r(m - 28, G - 63, 56, 2, c.trim); spot("sign:who", m - 28, G - 76, 56, 13);
-    crew(who2, m - 2, G - 2, {pose: "head", face: mood2}); r(m - 34, G - 21, 68, 24, WHITE); r(m - 34, G - 22, 68, 3, "#F6FAFD"); r(m - 34, G - 11, 68, 6, c.main); r(m - 34, G - 5, 68, 2, c.trim); r(m + 14, G - 34, 15, 11, INK); r(m + 15, G - 33, 13, 9, "#3C5A86");
-    r(cx - 2, 0, 4, H, NAVY); [0, 1, 2].forEach(i => { if (Math.floor(now * 3) % 4 > i) { r(cx - 9 - i * 6, G - 42 - i * 3, 2, 5 + i * 5, MID); r(cx + 7 + i * 6, G - 42 - i * 3, 2, 5 + i * 5, MID); } });
-  },
-  end() { skyScene(S.order.map(n => PLANE[FLIGHT[n].fly]), true); }
+  // 旅程報表和感想：安靜的大廳
+  report() { hall(null, false); meBag(W / 2, ground()); },
+  feel() { SCENE.report(); },
+  end() { curtain(); }
 };
-let names2 = [EVA, HKA], names3 = null, called = false, choosing = false, act = [0, "fly"], who2 = "", mood2 = "ok"; // 場景要用到的狀態
+let names2 = [EVA, HKA], names3 = null, called = false, choosing = false, act = [0, "fly"]; // 場景要用到的狀態
 
-// 對話框左邊的大頭像，直接從場景裡的小人放大，所以一定是同一個人
+// 對話框的大頭貼，直接從場景裡的小人放大，所以一定是同一個人，who是空的就是旅客
 function portrait(el, who, mood) {
   const x = el.getContext("2d"), line = [EVA, HKA].find(n => who.startsWith(n));
-  const name = line ? PLANE[line] : who === "朋友" ? "friend" : /登機門/.test(who) ? "gate" : /小藍|服務臺/.test(who) ? "blue" : S.sex;
+  const name = line ? PLANE[line] : who === "朋友" ? "friend" : /登機門/.test(who) ? "gate" : /小藍/.test(who) ? "blue" : S.sex;
   x.fillStyle = line ? "#EDF3FA" : "#CFE2F5"; x.fillRect(0, 0, 56, 56);
   const o = {mood, bag: null, pose: /客服/.test(who) ? "head" : ""};
   x.drawImage(picture(name + JSON.stringify(o), () => sprite(name, o)), -14, -7);
 }
-// 結尾機票卡上的小圖示：機票和簡化版的飛機
-function icon(el, kind, name) {
-  if (kind === "fly") return miniPlane(PLANE[name]).draw(el.getContext("2d"));
-  const keep = ctx, c = LOOK[name]; ctx = el.getContext("2d");
-  r(2, 2, 20, 12, c.main); r(2, 5, 20, 2, c.trim); r(4, 9, 8, 1, WHITE); r(4, 11, 5, 1, WHITE); r(16, 2, 1, 2, WHITE); r(16, 8, 1, 2, WHITE); r(16, 12, 1, 2, WHITE);
-  ctx = keep;
-}
-
 // ===== 畫面 =====
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -1037,14 +1112,15 @@ function resized() {
   layout();
   const p = $("#text"), wide = String(tall), turned = shape && shape !== wide;
   shape = wide;
-  if (p && !busy && cur.lines && (turned || p.scrollHeight > parseFloat(getComputedStyle(p).lineHeight) * 2 + 4)) speak();
+  if (p && !busy && cur.lines && (turned || p.scrollHeight > parseFloat(getComputedStyle(p).lineHeight) * lines() + 4)) speak();
 }
 addEventListener("resize", resized);
 new ResizeObserver(resized).observe(stage);
 
-// 對話框最多兩行，放不下就在標點的地方分成下一句
+// 對話框電腦最多兩行、手機直放最多三行，放不下就在標點的地方分成下一句
+const lines = () => tall ? 3 : 2;
 function split(p, text) {
-  const out = [], lineH = parseFloat(getComputedStyle(p).lineHeight), fits = s => { p.textContent = s; return p.scrollHeight <= lineH * 2 + 4; };
+  const out = [], lineH = parseFloat(getComputedStyle(p).lineHeight), fits = s => { p.textContent = s; return p.scrollHeight <= lineH * lines() + 4; };
   while (text && !fits(text)) {
     let cut = 0;
     for (let i = 1; i < text.length; i++) if (/[，、；」]/.test(text[i - 1]) && fits(text.slice(0, i))) cut = i;
@@ -1058,18 +1134,18 @@ function split(p, text) {
 // 盡量在標點的地方換行，不要斷在詞中間
 function put(p, text) {
   p.innerHTML = text.split(/(?<=[，、；])/).map(x => `<span>${esc(x)}</span>`).join("");
-  if (p.scrollHeight > parseFloat(getComputedStyle(p).lineHeight) * 2 + 4) p.textContent = text;
+  if (p.scrollHeight > parseFloat(getComputedStyle(p).lineHeight) * lines() + 4) p.textContent = text;
 }
 // 顯示一句對話，最後一句才出現選項
 function speak() {
   const l = cur.lines[line], who = l.who || myName(), final = line === cur.lines.length - 1;
-  mood = l.mood || "ok"; mood2 = l.mood2 || "ok";
+  mood = l.mood || "ok";
   const draw = end => {
-    ui.innerHTML = `${end && cur.top || ""}<div class="box"><canvas class="face" width="56" height="56" aria-hidden="true"></canvas>
+    ui.innerHTML = `${end && cur.top || ""}<div class="box talk${l.who ? " right" : ""}"><canvas class="face" width="56" height="56" aria-hidden="true"></canvas>
       <div class="words"><div class="head"><span class="who">${esc(who)}</span>${end && cur.hint ? `<span class="hint">${cur.hint}</span>` : ""}${end && cur.keep || ""}${cur.back ? '<button type="button" class="text" id="back">上一步</button>' : ""}${cur.swap ? '<button type="button" class="swap" id="swap">換人玩</button>' : ""}</div><p id="text" aria-live="polite"></p></div>
       <div class="side">${end ? cur.side || "" : '<button type="button" class="next" id="more">繼續</button>'}</div></div>${end && cur.end ? `<div class="choices${cur.list ? " list" : ""}">${cur.end}</div>` : ""}`;
     marks.innerHTML = labels() + (end && cur.marks || "");
-    portrait($(".face"), who, l.face || mood);
+    portrait($(".face"), l.who || "", l.who ? l.face || "ok" : mood);
     layout();
   };
   draw(final);
@@ -1091,8 +1167,7 @@ function more() { if (busy) return; if (page < pages.length - 1) page++; else { 
 function labels() {
   const sign = (s, t, name) => `<span class="mark${name === EVA ? " eva" : name === HKA ? " hka" : ""}" data-s="${s}">${t}</span>`;
   if (scene === "late") return names2.map(n => sign("sign:" + n, n, n)).join("") + `<div class="fids" data-s="board"><b>${[...`${S.order[act[0]]} 桃園→香港 ${FLIGHT[S.order[act[0]]].time}`].map((c, i) => `<i style="animation-delay:${i * 50}ms">${c === " " ? "&nbsp;" : c}</i>`).join("")}</b><span>延誤，請洽航空公司櫃檯</span></div>`;
-  if (scene === "gate" || scene === "reveal") return sign("gate", "登機門");
-  if (scene === "talk") return sign("sign:who", who2, who2);
+  if (scene === "gate") return sign("gate", "登機門");
   return "";
 }
 
@@ -1115,16 +1190,30 @@ function show(o) {
   busy = true;
   const w = $("#wipe"), kind = o.wipe || "bag";
   w.className = kind;
-  if (kind === "tear") w.innerHTML = `<div><b>${S.order[S.trip]}</b></div><div><b>桃園→香港</b></div>`;
+  if (kind === "tear") w.innerHTML = pass(S.trip);
   else w.innerHTML = `<div><canvas width="${16 * Q}" height="${28 * Q}"></canvas></div>`;
   if (kind === "bag") { const keep = ctx; ctx = w.querySelector("canvas").getContext("2d"); ctx.scale(Q, Q); bag(3, 26); ctx = keep; }
-  setTimeout(() => { busy = false; start(); }, 380);
-  setTimeout(() => { w.className = ""; w.innerHTML = ""; }, 820);
+  setTimeout(() => { busy = false; start(); }, kind === "tear" ? 1200 : 380);
+  setTimeout(() => { w.className = ""; w.innerHTML = ""; }, kind === "tear" ? 1700 : 820);
 }
 
 const legs = no => `<div class="leg"><div><small>航班</small><b>${no}</b></div><div><small>路線</small><b>桃園→香港</b></div><div><small>起飛</small><b>${FLIGHT[no].time}</b></div></div>`;
-// 機票：小字兩趟都一樣，不提醒
-const ticket = i => `<div class="ticket">${legs(S.order[i])}<button type="button" class="fine" aria-expanded="false">由${FLIGHT[S.order[i]].fly}執飛</button><p class="extra" hidden>這班的飛機和機組員由${FLIGHT[S.order[i]].fly}提供</p></div>`;
+// 機票：兩趟長得一樣，都是深藍和白色，執飛資訊只有角落一行英文
+const ENGLISH = {[EVA]: "EVA AIR", [HKA]: "HONG KONG AIRLINES"};
+const by = i => `<small class="by">OPERATED BY ${ENGLISH[FLIGHT[S.order[i]].fly]}</small>`;
+const JET = '<svg class="jet" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M22.5 12c0-.9-.9-1.6-2-1.6h-5.3L9.6 2H7.3l2.8 8.4H5L3.2 8H1.5l1.2 4-1.2 4h1.7L5 13.6h5.1L7.3 22h2.3l5.6-8.400h5.300c1.100 0 2-.7 2-1.600z"/></svg>';
+const BARS = [2, 1, 1, 3, 1, 2, 1, 1, 2, 3, 1, 1, 2, 1, 3, 1, 1, 2, 2, 1, 1, 3, 1, 2, 1, 1]; // 裝飾用的假條碼，掃不出東西
+const bars = `<svg class="bars" viewBox="0 0 66 20" preserveAspectRatio="none" aria-hidden="true">${BARS.map((w, i) => `<rect x="${BARS.slice(0, i).reduce((a, b) => a + b + 1, 0)}" width="${w}" height="20"/>`).join("")}</svg>`;
+function pass(i) {
+  const no = S.order[i], cell = (t, v, real) => `<div><small>${t}${real ? "" : "<i>示意</i>"}</small><b>${v}</b></div>`;
+  const name = cell("旅客姓名", esc(myName())), day = cell("日期", "1月15日"), door = cell("登機門", "B6"), seat = cell("座位", "12A"), flight = cell("航班", no, 1), time = cell("起飛時間", FLIGHT[no].time, 1);
+  return `<div class="pass"><div class="main"><div class="strip"><b>登機證</b><span>BOARDING PASS</span></div>
+    <div class="way"><div><small>出發</small><b>TPE</b><span>桃園</span></div>${JET}<div><small>抵達</small><b>HKG</b><span>香港</span></div></div>
+    <div class="cells">${name}${flight}${day}${time}${door}${seat}</div>${by(i)}</div>
+    <div class="stub"><div class="strip"><b>票根</b></div><p>TPE ${JET} HKG</p><div class="cells">${flight}${time}${seat}</div><div class="code">${bars}<small>條碼<i>示意</i></small></div></div></div>`;
+}
+const ticket = i => `<button type="button" class="ticket" id="tk" aria-label="放大機票，${S.order[i]}，桃園到香港，${FLIGHT[S.order[i]].time}起飛"><span class="go"><b>TPE</b>${JET}<b>HKG</b></span><span class="no"><b>${S.order[i]}</b><small class="zoom">點一下放大</small><b>${FLIGHT[S.order[i]].time}</b></span>${by(i)}</button>`;
+function openTicket(i) { const d = $("#big"); d.innerHTML = `<button type="button" aria-label="收回機票">${pass(i)}<span>再點一下收回</span></button>`; d.firstChild.onclick = () => d.close(); d.showModal(); }
 const nextBtn = t => `<button type="button" class="next" id="ok">${t}</button>`;
 const two = (id, a, b) => `<button type="button" class="opt" id="${id}">${a}</button><button type="button" class="opt" id="no">${b}</button>`;
 const go = () => { if (busy) return; S.at++; save(); render(); };
@@ -1187,22 +1276,22 @@ function warn(text, yes, f, i) {
 function before(i) {
   S.trip = i; save();
   show(i ? {title: "第二趟旅程", scene: "cafe", group: 2, back: () => jump(S.at - 1),
-      lines: [{who: "朋友", text: "下次出門可以試試這個查詢工具，輸入機票上的航班號碼就能查"}, {who: "朋友", text: "我傳到你手機了"}, {who: "朋友", text: "這一趟會用遊戲裡的手機打開查詢工具，查完按「回到旅程」再回答"}],
+      lines: [{who: "朋友", text: "下次出門可以試試這個查詢工具，輸入機票上的航班號碼就能查"}, {who: "朋友", text: "我傳到你手機了"}, {who: "地勤小藍", text: "這一趟可以按「打開查詢工具」，查完按「回到旅程」再回答"}],
       side: nextBtn("開始第二趟"), ready() { click("ok", () => warn("開始第二趟以後，就不能回去改第一趟的答案了", "開始第二趟", go, 0)); }}
     : {title: "第一趟旅程", scene: "start", group: 1, back: () => jump(S.rec ? 2 : 1),
-      lines: [{text: `${myName()}要去香港玩，途中會遇到三個問題`}, {text: "這一趟靠自己判斷，也可以用平常的方式上網查，查完再回來"}, {text: "不知道的可以選「不知道」"}],
+      lines: ["這一趟要去香港玩，途中會遇到三個問題", "這一趟靠自己判斷，也可以用平常的方式上網查，查完再回來", "不知道的可以選「不知道」"].map(text => ({who: "地勤小藍", text})),
       side: nextBtn("開始第一趟"), ready() { click("ok", go); }});
 }
 function book(i) {
   const no = S.order[i], f = FLIGHT[no], t = S.trips[i];
   show({title: `${TRIP[i]}・訂票`, scene: "book", group: i + 1,
     start() { if (!t.start) { t.start = Date.now(); if (!i) write(PLAYER, {...read(PLAYER, {code: ""}), plays: S.play}); save(); checkpoint(); } },
-    lines: [{text: "晚上在房間訂機票，點桌上的電腦看看"}],
+    lines: [{who: "地勤小藍", text: "晚上在房間訂機票，點桌上的電腦看看"}],
     side: `<button type="button" class="next tallonly" id="open">看電腦</button>`,
     marks: `<button type="button" class="spot opt ring" data-s="pc" id="pc" aria-label="看桌上的電腦"></button>`,
     ready() {
       const web = () => {
-        cur = {...cur, marks: "", hint: "", lines: [{text: "就買這張票吧"}], top: `<div class="web"><div class="bar"><i></i><i></i><i></i><span>${f.sell}官網（模擬）</span></div>${legs(no)}</div>`, side: nextBtn("買這張票"), ready() { click("ok", go); }};
+        cur = {...cur, marks: "", hint: "", lines: [{text: "我就買這張票吧"}], top: `<div class="web"><div class="bar"><i></i><i></i><i></i><span>${f.sell}官網（模擬）</span></div>${legs(no)}</div>`, side: nextBtn("買這張票"), ready() { click("ok", go); }};
         line = page = 0; hot = ""; speak();
       };
       click("open", web); click("pc", web);
@@ -1210,23 +1299,22 @@ function book(i) {
 }
 
 const QUESTION = {
-  fly: {no: 0, title: "看機票", scene: "look", mood: "ok", ask: "看看你的機票，這班實際是誰在飛？", ack: () => "你把答案記在心裡，收好機票"},
-  ticket: {no: 1, title: "臨時有事", scene: "call", mood: "worry", ask: "出發前臨時有事，想改票或退票，要打給誰？", ack: a => a === NO ? "你還不確定要打給誰，先把這件事記下來" : `你撥了${a}的電話，對方請你稍等`},
-  late: {no: 2, title: "班機延誤", scene: "late", mood: "worry", ask: "到了機場才知道班機延誤，要找哪個櫃檯？", ack: a => a === NO ? "你還不確定要找誰，先在大廳坐下來等" : `你走到${a}的櫃檯前排隊`}
+  fly: {no: 0, title: "看機票", scene: "look", mood: "ok", ask: "看看你的機票，這班實際是誰在飛？", ack: () => "我把答案記住了，先收好機票"},
+  ticket: {no: 1, title: "臨時有事", scene: "call", mood: "worry", ask: "出發前臨時有事，想改票或退票，要打給誰？", ack: a => a === NO ? "我還不確定要打給誰，先把這件事記下來" : `我打給${a}了，對方請我稍等`},
+  late: {no: 2, title: "班機延誤", scene: "late", mood: "worry", ask: "到了機場才知道班機延誤，要找哪個櫃檯？", ack: a => a === NO ? "我還不確定要找誰，先在大廳坐下來等" : `我到${a}的櫃檯前排隊`}
 };
 function question(i, k) {
   const t = S.trips[i], Q = QUESTION[k], q = quiz(i, k), pair = S.sides[i * 3 + Q.no] ? [EVA, HKA] : [HKA, EVA], names = [...pair, NO];
   const base = {title: `${TRIP[i]}・${Q.title}`, scene: Q.scene, group: i + 1};
   const setup = () => { act = [i, k]; names2 = pair; if (k === "ticket") called = true; };
   const allDone = () => { if (KINDS.every(([x]) => S.trips[i].q[x]?.a)) { t.end = Date.now(); save(); checkpoint(); } };
-  const tool = i ? '<button type="button" class="plain small" id="tool">拿出手機查</button>' : "";
+  const tool = i ? '<button type="button" class="plain small" id="tool">打開查詢工具</button>' : "";
   const prev = k === "fly" ? null : () => { closeQ(q); reopen(i, k === "late" ? "ticket" : "fly"); };
-  const done = () => show({...base, set() { setup(); goal = k === "late" ? q.a : ""; }, lines: [{text: Q.ack(q.a), mood: Q.mood}], back: () => { openQ(q); render(); },
+  const done = () => show({...base, set() { setup(); goal = k === "late" ? q.a : ""; }, lines: [{text: Q.ack(q.a), mood: Q.mood}, ...(k === "late" && q.a !== NO ? [{who: `${q.a}地勤`, text: "請先到登機門附近等候，並留意登機門的公告"}] : [])], back: () => { openQ(q); render(); },
     side: nextBtn(k === "late" ? "去登機門" : "繼續"), ready() { click("ok", go); }});
   const bind = () => {
-    const f = $(".fine");
-    if (f) f.addEventListener("click", () => { t.fine = true; save(); const m = $(".extra"); m.hidden = !m.hidden; f.setAttribute("aria-expanded", String(!m.hidden)); layout(); });
-    if (i && $("#tool")) click("tool", openPhone);
+    if ($("#tk")) click("tk", () => openTicket(i));
+    if (i && $("#tool")) click("tool", () => { t.tool = true; save(); openPhone(); });
     $$("[data-a]").forEach(b => b.addEventListener("click", () => confirm(b.dataset.a)));
   };
   const spotsOf = () => names.map(n => `<button type="button" class="spot opt" data-s="${n}" data-a="${n}" aria-label="${n}"></button>`).join("");
@@ -1236,12 +1324,11 @@ function question(i, k) {
     const waitCall = k === "ticket" && !q.tap;
     const pick = () => { if (k === "late") { choosing = true; goal = ""; } else { names3 = names; if (k === "ticket") called = true; } };
     const picks = {marks: names3Labels() + spotsOf(), side: ticket(i) + tool, hint: k === "late" ? "點一個櫃檯，或點「不知道」" : "點上面的圖選一個",
-      keep: q.a ? `<button type="button" class="text" id="keep">維持選${q.a}</button>` : "", end: `<div class="pick tallonly">${names.map(n => `<button type="button" class="opt" data-a="${n}">${n}</button>`).join("")}</div>`,
+      keep: q.a ? `<button type="button" class="text" id="keep">維持選「${q.a}」</button>` : "", end: `<div class="pick tallonly">${names.map(n => `<button type="button" class="opt" data-a="${n}">${n}</button>`).join("")}</div>`,
       ready() { bind(); if (q.a) click("keep", keep); }};
-    show({...base, set() { act = [i, k]; names2 = pair; if (!waitCall) pick(); }, lines: [{text: Q.ask, mood: Q.mood}], side: ticket(i) + tool, back: prev,
+    show({...base, set() { act = [i, k]; names2 = pair; if (!waitCall) pick(); }, lines: [{who: "地勤小藍", text: Q.ask, mood: Q.mood}], side: ticket(i) + tool, back: prev,
       ...(waitCall ? {marks: `<button type="button" class="spot opt ring" data-s="phone" id="dial" aria-label="拿起桌上的手機"></button>`, hint: "點桌上的手機打電話", end: `<button type="button" class="next tallonly" id="dial2">拿起桌上的手機</button>`,
         ready() { bind(); const f = () => { cur = {...cur, ...picks}; pick(); hot = ""; speak(); }; click("dial", f); click("dial2", f); }} : picks)});
-    if (i && k === "fly" && !t.phone) { t.phone = true; save(); const run = S, at = S.at; setTimeout(() => { if (S === run && S.at === at && !phone.open) openPhone(); }, 500); }
   };
   // 選了先問一次，確定才算
   const confirm = v => {
@@ -1249,7 +1336,7 @@ function question(i, k) {
     q.first ||= v; q.tap = v; save();
     goal = k === "late" ? v : "";
     names3 = null; choosing = false; hot = "";
-    cur = {...cur, marks: "", end: "", hint: "", keep: "", back: null, lines: [{text: `確定選${v}嗎？`, mood: Q.mood}], side: two("sure", "確定", "我再想想"),
+    cur = {...cur, marks: "", end: "", hint: "", keep: "", back: null, lines: [{who: "地勤小藍", text: `確定選「${v}」嗎？`, mood: Q.mood}], side: two("sure", "確定", "我再想想"),
       ready() { click("sure", () => { q.a = v; closeQ(q); allDone(); done(); }); click("no", ask); }};
     line = page = 0; speak();
   };
@@ -1263,67 +1350,82 @@ function gate(i) {
 }
 function takeoff(i) {
   show({title: `${TRIP[i]}・起飛`, scene: "sky", wipe: "tear", group: i + 1, back: () => jump(S.at - 1),
-    lines: [{text: i ? "兩趟旅程都結束了，回頭看看剛剛發生了什麼" : `${myName()}順利出發，在香港玩得很開心`, mood: "relief"}],
-    side: nextBtn(i ? "看旅程回顧" : "回到家"),
-    ready() { click("ok", i ? () => warn("看了回顧以後，就不能再改答案了", "看旅程回顧", () => { checkpoint(); go(); }, 1) : go); }});
+    lines: [i ? {who: "地勤小藍", text: "兩趟旅程都結束了，來看看你的旅程報表", mood: "relief"} : {text: "我順利出發了，在香港玩得很開心", mood: "relief"}],
+    side: nextBtn(i ? "看旅程報表" : "回到家"),
+    ready() { click("ok", i ? () => warn("看了報表以後，就不能再改答案了", "看旅程報表", () => { checkpoint(); go(); }, 1) : go); }});
 }
 
-// ===== 旅程回顧：兩趟都結束才演出每次選擇的後果 =====
-function review(i, k) {
-  const no = S.order[i], {sell, fly} = FLIGHT[no], a = S.trips[i].q[k].a, base = {group: 3, side: nextBtn("繼續"), ready() { click("ok", go); }};
-  const title = `回顧${TRIP[i]}・`; base.ready = () => click("ok", () => verdict(i, k));
-  const talkTo = (n, m = "ok") => () => { who2 = n; mood2 = m; marks.innerHTML = labels(); }, walk = n => () => { goal = n; };
-  if (k === "fly") return show({...base, title: title + "誰在飛", scene: "reveal", set() { act = [i, k]; },
-    lines: [{text: `${no}，${a === NO ? "看機票的時候，你還不確定是誰在飛" : `看機票的時候，你想的是${a}`}`}, {text: `來接你的是${fly}的飛機，機票是在${sell}官網買的`, mood: "relief"}]});
-  if (k === "ticket") return show({...base, title: title + "改票或退票", scene: "talk", set() { act = [i, k]; who2 = a === NO ? "服務臺" : a; },
-    lines: a === sell ? [{who: `${sell}客服`, text: "您的票是在我們這裡買的，沒問題，馬上幫您處理", mood: "relief", face: "ok"}]
-      : a === NO ? [{who: "機場服務臺", text: `您的票是在${sell}官網買的，改票或退票要找他們`, mood: "worry", face: "ok"}, {text: `你打給${sell}，順利處理好了`, mood: "relief", go: talkTo(sell)}]
-      : [{who: `${a}客服`, text: "不好意思，這張票不是在我們這裡買的，沒辦法幫您改", mood: "worry", mood2: "worry"}, {who: `${a}客服`, text: "請找賣票給您的那家", mood: "worry", face: "ok"}, {text: `你再打給${sell}，才處理好`, mood: "relief", go: talkTo(sell)}]});
-  show({...base, title: title + "班機延誤", scene: "late", set() { act = [i, k]; names2 = S.sides[i * 3 + 2] ? [EVA, HKA] : [HKA, EVA]; goal = a === NO ? "" : a; walkX = .5; },
-    lines: a === fly ? [{who: `${fly}地勤`, text: "這班是我們飛的，最新消息會在這裡告訴您，請先到登機門附近等候", mood: "relief", face: "ok"}]
-      : a === NO ? [{who: "機場服務臺", text: `這班是${fly}飛的，延誤的消息要問他們的櫃檯`, mood: "worry", face: "ok"}, {text: `你走到${fly}的櫃檯，問到最新消息`, mood: "relief", go: walk(fly)}]
-      : [{who: `${a}地勤`, text: `不好意思，這班不是我們飛的，請找${fly}的櫃檯`, mood: "worry"}, {text: `你再走到${fly}的櫃檯，才問到最新消息`, mood: "relief", go: walk(fly)}]});
-}
-// 小動畫演完才告訴玩家對不對，用最後選的答案來算
+// ===== 旅程報表：兩趟都結束才告訴玩家對不對，用最後選的答案來算 =====
 const answerOf = (no, k) => k === "ticket" ? FLIGHT[no].sell : FLIGHT[no].fly;
 const judge = (i, k) => { const a = S.trips[i].q[k].a; return a === answerOf(S.order[i], k) ? "yes" : a === NO ? "unsure" : "miss"; };
 // 對錯用圖示加文字，顏色只用藍色和橘色
 const ICON = {yes: "M5 13l5 5L20 7", miss: "M6 6l12 12M18 6L6 18", unsure: "M8 9a4 4 0 1 1 5.5 3.7c-1 .5-1.5 1.2-1.5 2.3M12 19v.2"};
 const badge = r => `<svg class="badge ${r}" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[r]}"/></svg>`;
 const phrase = t => t.split(/(?<=，)/).map(x => `<span>${x}</span>`).join(""); // 在逗號的地方換行
-function verdict(i, k) {
-  const no = S.order[i], {sell, fly} = FLIGHT[no], a = S.trips[i].q[k].a, ans = answerOf(no, k), r = judge(i, k), n = KINDS.findIndex(([x]) => x === k);
-  const head = {yes: "選對了！", miss: `這次找錯了，${k === "fly" ? "實際飛的是" : "應該找"}${ans}`, unsure: `沒關係，答案是${ans}`}[r];
-  const why = {fly: `小字寫「由${fly}執飛」，所以實際飛的是${fly}`, ticket: `票是跟${sell}買的，所以改退票找${sell}`, late: `這班是${fly}飛的，所以延誤找${fly}`}[k];
-  show({title: cur.title, scene, group: 3,
-    html: `<div class="box verdict ${r}">${badge(r)}<div class="words"><p class="count">${TRIP[i]} ${no}，第${n + 1}題</p><h2>${phrase(head)}</h2>
-      <dl><div><dt>你選的</dt><dd>${a}</dd></div><div><dt>正確答案</dt><dd>${ans}</dd></div><div class="why"><dt>原因</dt><dd>${phrase(why)}</dd></div></dl></div>
-      <div class="side">${nextBtn(i && k === "late" ? "看總結" : "下一題")}</div></div>`,
-    ready() { click("ok", go); $("#ok").focus({preventScroll: true}); }});
-}
 const CHEER = [[6, "全部答對，以後可以幫家人朋友看機票了"], [4, "很不錯，大部分都找對了，剩下的現在也知道了"], [2, "已經抓到一些重點了，下次買票可以多看一眼小字"], [0, "謝謝你玩到最後，共用班號本來就不好分，現在知道就很好了"]];
+const TAKE = `<p class="take"><span>改退票找原購票處，</span><span>延誤先問實際飛的</span></p>`;
 const finish = () => { if (!S.done) { S.done = true; save(); checkpoint(); } };
-function summary() {
+const reason = (no, k) => { const {sell, fly} = FLIGHT[no]; return {
+  fly: `機票角落寫著OPERATED BY ${ENGLISH[fly]}，所以實際飛的是${fly}`,
+  ticket: `票是在${sell}官網買的，改退票找原購票處，所以找${sell}`,
+  late: `這班是${fly}飛的，延誤先問實際飛的，所以找${fly}`}[k]; };
+// 情境估算只顯示在畫面上，不會存進後台
+const cost = (k, r) => k === "fly" || r === "unsure" ? "" : r === "yes" ? "沒有多跑一趟" : k === "late" ? "估計多花約20分鐘" : "多打1通電話";
+function report() {
   finish();
-  const res = [0, 1].map(i => KINDS.map(([k]) => judge(i, k))), hits = res.map(x => x.filter(r => r === "yes").length), total = hits[0] + hits[1];
-  show({title: "回顧總結", scene: "gate", group: 3,
-    html: `<div class="box verdict sum"><div class="words"><div class="trips">${res.map((x, i) => `<section><h2>${TRIP[i]} ${S.order[i]}<b>答對${hits[i]}題</b></h2><ul>${x.map((r, j) => `<li>${badge(r)}<span>${KINDS[j][1]}<small>${{yes: "選對", miss: "找錯", unsure: "不知道"}[r]}</small></span></li>`).join("")}</ul></section>`).join("")}</div>
-      <p class="cheer">${phrase(CHEER.find(([n]) => total >= n)[1])}</p></div><div class="side">${nextBtn("繼續")}</div></div>`,
-    ready() { click("ok", go); $("#ok").focus({preventScroll: true}); }});
+  const res = [0, 1].map(i => KINDS.map(([k]) => judge(i, k))), hits = res.map(x => x.filter(r => r === "yes").length), total = hits[0] + hits[1], all = total === 6;
+  const cheer = hits[1] > hits[0] && !all ? `第二趟比第一趟多答對${hits[1] - hits[0]}題，進步了，很棒` : CHEER.find(([n]) => total >= n)[1];
+  const trip = i => { const no = S.order[i], f = FLIGHT[no];
+    return `<section><h3>${TRIP[i]}<b>${no}</b></h3><p class="roles"><span>賣票<b>${f.sell}</b></span><span>實際飛<b>${f.fly}</b></span></p>
+      <div class="cols" aria-hidden="true"><span>題目</span><span>你選的</span><span>正確答案</span><span></span></div>
+      ${KINDS.map(([k, t], n) => { const r = res[i][n], c = cost(k, r); return `<button type="button" class="line" aria-expanded="false"><span class="cols"><span>${t}</span><b>${S.trips[i].q[k].a}</b><b>${answerOf(no, k)}</b>${badge(r)}</span>${c ? `<span class="cost">${c}</span>` : ""}<span class="why" hidden>${reason(no, k)}</span></button>`; }).join("")}
+      <p class="score">${TRIP[i]}答對${hits[i]}題（共3題）</p></section>`; };
+  show({title: "旅程報表", scene: "report", group: 3, set() { mood = all ? "relief" : "huh"; },
+    html: `<div class="sheet report"><header><canvas class="face" width="56" height="56" aria-hidden="true"></canvas><div><h2>${esc(myName())}的旅程報表</h2><p class="cheer">${phrase(cheer)}</p></div></header>
+      <p class="note">點一列可以看原因</p><div class="trips">${trip(0)}${trip(1)}</div>
+      <footer><p class="note">情境估算：排隊15～20分鐘＋說明2分鐘＋步行2分鐘，實際時間依現場狀況而定</p>${TAKE}${nextBtn("繼續")}</footer></div>`,
+    ready() {
+      portrait($(".face"), "", mood);
+      $$(".line").forEach(b => b.addEventListener("click", () => { const open = b.getAttribute("aria-expanded") === "true"; $$(".line").forEach(x => { const on = x === b && !open; x.setAttribute("aria-expanded", String(on)); x.querySelector(".why").hidden = !on; }); }));
+      click("ok", go);
+    }});
+}
+
+// ===== 感想：只有同意記錄的人才會看到，跟這次遊玩存在同一列 =====
+const ASK = ["航班號碼輸入方式容易理解。", "能清楚辨識實際執飛航空公司。", "能了解不同航空公司的服務分工。", "求助指引有助於判斷聯絡對象。", "未來搭乘共用班號航班時願意使用本工具。"];
+function feel() {
+  if (!S.rec || S.feel.state) return go(); // 只玩不記錄，或已經送出過
+  show({title: "感想", scene: "feel", group: 3,
+    html: `<form class="sheet feel" novalidate><h2>這個作品對你有幫助嗎？</h2><p class="note">1是非常不同意，5是非常同意，會跟這次的紀錄一起匿名存起來</p>
+      ${ASK.map((t, i) => `<fieldset><legend>${t}</legend><div>${[1, 2, 3, 4, 5].map(n => `<label><input type="radio" name="f${i}" value="${n}"${S.feel.a[i] === n ? " checked" : ""}><span>${n}</span></label>`).join("")}</div></fieldset>`).join("")}
+      <label class="open" for="idea">您認為本查詢工具還有哪些地方需要改善？</label><textarea id="idea" maxlength="300" rows="3">${esc(S.feel.text)}</textarea>
+      <p class="note">可以不填，請不要填姓名或聯絡方式，最多300字<span id="count" style="white-space:nowrap"></span></p>
+      <p class="miss" id="miss" role="alert"></p><div class="pair"><button type="button" class="plain" id="skip">略過</button><button class="next">送出</button></div></form>`,
+    ready() {
+      const form = $(".feel"), idea = $("#idea"), count = () => { $("#count").textContent = `（${idea.value.length}／300）`; }, rows = $$(".feel fieldset");
+      const leaveWith = state => { if (busy || S.feel.state) return; S.feel = state === "略過" ? {a: [], text: "", state} : {...S.feel, text: idea.value.trim().slice(0, 300), state}; checkpoint(); go(); };
+      form.addEventListener("change", e => { if (e.target.type !== "radio") return; const i = +e.target.name[1]; S.feel.a[i] = +e.target.value; rows[i].classList.remove("miss"); if (rows.every((_, n) => S.feel.a[n])) $("#miss").textContent = ""; save(); });
+      idea.addEventListener("input", () => { S.feel.text = idea.value; count(); save(); });
+      form.addEventListener("submit", e => {
+        e.preventDefault();
+        const left = rows.filter((x, i) => { const no = !S.feel.a[i]; x.classList.toggle("miss", no); return no; });
+        if (!left.length) return leaveWith("已填");
+        $("#miss").textContent = `還有${left.length}題沒選，選好再送出，也可以按「略過」`;
+        left[0].scrollIntoView({block: "center"}); left[0].querySelector("input").focus({preventScroll: true});
+      });
+      click("skip", () => leaveWith("略過"));
+      count();
+    }});
 }
 function end() {
   finish();
-  const form = /^https:\/\//.test(FORM_URL);
-  const card = n => `<div class="card"><b>${n}</b>${[["sell", "賣票", FLIGHT[n].sell], ["fly", "實際飛", FLIGHT[n].fly]].map(([k, t, a]) => `<div class="${a === EVA ? "eva" : "hka"}"><canvas class="${k}" width="${k === "fly" ? 68 : 24}" height="${k === "fly" ? 32 : 16}" data-k="${k}" data-n="${a}" aria-hidden="true"></canvas><span><small>${t}</small>${a}</span></div>`).join("")}</div>`;
-  show({title: "旅程結束", scene: "end", group: 4,
-    html: `<div class="cards">${S.order.map(card).join("")}</div>
-      <div class="box last"><p class="take"><span>改票找賣票的，</span><span>延誤找實際飛的</span></p>
-      ${S.rec ? `<div id="sent"></div>` : `<p class="note">這次沒有記錄，也沒有傳出任何資料</p>`}
-      <div class="links${form ? " three" : ""}"><a class="next" href="index.html" target="_blank" rel="noopener">查查我的航班</a>${form ? `<a class="plain" id="form" target="_blank" rel="noopener">填感想</a>` : ""}<button type="button" class="plain" id="again">再玩一次</button></div>
-      <p class="foot"><span>學生專題作品，非航空公司官方網站</span><span>實際處理方式以各航空公司規定為準</span></p></div>`,
+  show({title: "謝幕", scene: "end", group: 4, set() { bowAt = performance.now() / 1000; mood = "relief"; },
+    html: `<div class="box talk right bye"><canvas class="face" width="56" height="56" aria-hidden="true"></canvas>
+      <div class="words"><div class="head"><span class="who">地勤小藍</span></div><p id="text">謝謝你陪我們飛這一趟！</p>${S.rec ? `<div id="sent" role="status"></div>` : `<p class="note">這次沒有記錄，也沒有傳出任何資料</p>`}
+      <p class="foot"><span>學生專題作品，非航空公司官方網站</span><span>實際處理方式以各航空公司規定為準</span></p></div>
+      <div class="side"><a class="next" href="index.html" target="_blank" rel="noopener">查查我的航班</a><button type="button" class="plain" id="again">再玩一次</button></div></div>`,
     ready() {
-      $$(".card canvas").forEach(c => icon(c, c.dataset.k, c.dataset.n));
-      if (form) $("#form").href = FORM_URL;
+      portrait($(".face"), "地勤小藍", "relief");
       click("again", restart);
       sendState();
       flush().then(sendState);
@@ -1342,7 +1444,7 @@ function restart() { S = blank(); walkX = null; goal = ""; save(); render(); }
 
 // ===== 遊戲的順序 =====
 const LEG = i => [() => before(i), () => book(i), () => question(i, "fly"), () => question(i, "ticket"), () => question(i, "late"), () => gate(i), () => takeoff(i)];
-const FLOW = [intro, role, chat, ...LEG(0), ...LEG(1), ...[0, 1].flatMap(i => KINDS.map(([k]) => () => review(i, k))), summary, end];
+const FLOW = [intro, role, chat, ...LEG(0), ...LEG(1), report, feel, end];
 function render() { FLOW[Math.min(S.at, FLOW.length - 1)](); }
 
 // ===== 滑鼠和鍵盤：Enter繼續，方向鍵選擇 =====
@@ -1351,10 +1453,10 @@ marks.addEventListener("pointerout", () => { hot = ""; });
 marks.addEventListener("focusin", e => { const b = e.target.closest(".spot"); if (b) hot = b.dataset.s; });
 marks.addEventListener("focusout", () => { hot = ""; });
 addEventListener("keydown", e => {
-  if ($("dialog[open]") || e.ctrlKey || e.metaKey || e.altKey || e.target.matches("input,.nav a")) return;
+  if ($("dialog[open]") || e.ctrlKey || e.metaKey || e.altKey || e.target.matches("input,textarea,.nav a")) return;
   const dir = {ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1}[e.key];
   if (dir) {
-    const list = $$(".opt,.links>*").filter(b => b.getClientRects().length).sort((a, b) => { const x = a.getBoundingClientRect(), y = b.getBoundingClientRect(); return Math.abs(x.top - y.top) > 40 ? x.top - y.top : x.left - y.left; });
+    const list = $$(".opt,.bye .side>*").filter(b => b.getClientRects().length).sort((a, b) => { const x = a.getBoundingClientRect(), y = b.getBoundingClientRect(); return Math.abs(x.top - y.top) > 40 ? x.top - y.top : x.left - y.left; });
     if (!list.length) return;
     e.preventDefault();
     const at = list.indexOf(document.activeElement);
@@ -1402,9 +1504,12 @@ else {
 const TUNE = [67,0,72,74,76,0,74,72, 69,0,72,0,67,0,0,0, 65,0,69,72,74,0,72,69, 71,0,74,0,67,0,0,0,
               76,0,79,76,72,0,76,0, 77,0,81,77,74,0,0,0, 76,74,72,71,69,0,72,0, 74,71,67,71,72,0,0,0];
 const BASS = [48,55,45,52,41,48,43,50, 48,55,50,57,45,52,43,48];
+// 謝幕的歡呼曲：也是自己寫的，只放一次，後面留拍手聲
+const PARTY = [72,72,76,79,0,76,79,0, 81,81,79,77,76,0,74,0, 72,74,76,79,84,0,81,79, 83,0,81,83,84,0,0,0];
+const PARTY_BASS = [48,52,53,55,48,57,55,48];
 // 每個場景的環境聲：底噪的高低和大小、有沒有機場廣播的叮咚、房間有時鐘聲
-const AIR = {book: [320, .012, "clock"], look: [320, .012, "clock"], call: [500, .012, "clock"], talk: [500, .012, "clock"], cafe: [900, .02, "cup"], role: [700, .03, "chime"], meet: [700, .03, "chime"], late: [700, .04, "chime"], gate: [240, .05, "chime"], reveal: [240, .05, "chime"], start: [420, .03, ""], sky: [300, .05, ""], end: [300, .04, ""]};
-let audio, timer, beat = 0, when = 0, playing = false, air = null, nextFx = 0;
+const AIR = {book: [320, .012, "clock"], look: [320, .012, "clock"], call: [500, .012, "clock"], cafe: [900, .02, "cup"], role: [700, .03, "chime"], meet: [700, .03, "chime"], report: [700, .02, ""], feel: [700, .02, ""], late: [700, .04, "chime"], gate: [240, .05, "chime"], start: [420, .03, ""], sky: [300, .05, ""], end: [300, .02, "clap"]};
+let audio, timer, beat = 0, when = 0, playing = false, air = null, nextFx = 0, partyAt = 0;
 function note(midi, t, len, type, vol) {
   const o = audio.createOscillator(), g = audio.createGain();
   o.type = type;
@@ -1421,18 +1526,35 @@ function ambience() {
   air.filter.frequency.setTargetAtTime(freq, audio.currentTime, .3);
   air.gain.gain.setTargetAtTime(vol, audio.currentTime, .3);
   nextFx = audio.currentTime + 1.2;
+  if (scene === "end") { beat = 0; partyAt = audio.currentTime; }
+}
+// 拍手：很短的雜音，慢慢變大聲再慢慢變少，不會一下子很大聲
+function claps(t) {
+  const past = t - partyAt, many = past < 8 ? 1.600 : .5, loud = .035 * Math.min(1, past / 2) * (past < 8 ? 1 : .6);
+  for (let i = 0; i < 3; i++) if (loud > .001 && Math.random() < many / 3) {
+    const src = audio.createBufferSource(), f = audio.createBiquadFilter(), g = audio.createGain(), at = t + .02 + Math.random() * .1;
+    src.buffer = air.noise; f.type = "bandpass"; f.frequency.value = 1100 + Math.random() * 1000; f.Q.value = .9;
+    g.gain.setValueAtTime(loud * (.6 + Math.random() * .4), at); g.gain.exponentialRampToValueAtTime(.0001, at + .07);
+    src.connect(f).connect(g).connect(audio.destination); src.start(at, Math.random() * 1.800, .08);
+  }
 }
 function tick() {
   if (document.hidden) { if (audio.state === "running") audio.suspend(); when = 0; return; } // 切到別的畫面就先停
   if (audio.state !== "running") audio.resume();
   const t = audio.currentTime, fx = AIR[scene][2];
-  if (fx && t > nextFx) {
+  if (fx === "clap") claps(t);
+  else if (fx && t > nextFx) {
     if (fx === "chime") { note(76, t, 1.1, "sine", .05); note(72, t + .45, 1.3, "sine", .05); nextFx = t + 11; }
     else if (fx === "clock") { note(100, t, .03, "triangle", .02); nextFx = t + 1; }
     else { note(103, t, .12, "sine", .012); nextFx = t + 3.7; }
   }
   if (when < t) when = t + 0.05;
   while (when < t + 0.35) {
+    if (scene === "end") { // 謝幕時換成歡呼曲，放完就停
+      if (PARTY[beat]) { note(PARTY[beat], when, .24, "square", .014); note(PARTY[beat] - 5, when, .2, "triangle", .02); }
+      if (beat < PARTY.length && beat % 4 === 0) note(PARTY_BASS[beat / 4], when, .4, "triangle", .05);
+      when += .17; beat++; continue;
+    }
     const n = beat % TUNE.length;
     if (TUNE[n]) { note(TUNE[n], when, 0.22, "square", 0.016); note(TUNE[n] + 12, when + 0.19, 0.12, "square", 0.004); }
     if (n % 4 === 0) note(BASS[n / 4], when, 0.4, "triangle", 0.055);
@@ -1453,7 +1575,7 @@ document.getElementById("music").addEventListener("click", e => {
       for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
       air = {filter: audio.createBiquadFilter(), gain: audio.createGain()};
       air.filter.type = "lowpass"; air.gain.gain.value = 0;
-      src.buffer = buf; src.loop = true; src.connect(air.filter).connect(air.gain).connect(audio.destination); src.start();
+      air.noise = buf; src.buffer = buf; src.loop = true; src.connect(air.filter).connect(air.gain).connect(audio.destination); src.start();
     }
     audio.resume();
     ambience();
