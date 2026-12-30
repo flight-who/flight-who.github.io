@@ -117,16 +117,24 @@ const BOARD_ON = true;
   html:not(.wide) .choices.list>:nth-child(5){grid-column:1/-1}
   .hint{display:none}
   .ticket{position:relative;display:block;padding:0 0 5px;overflow:hidden;background:#fff;border:2px solid var(--navy);border-radius:10px;color:var(--navy);text-align:left;line-height:1.3}
-  .ticket .go{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 12px;background:var(--navy);color:#fff;font-size:20px;letter-spacing:.04em}
+  .ticket .go{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 12px 0;font-size:20px;letter-spacing:.04em}
+  .ticket .go .jet{color:var(--mid)}
+  .ticket .co{justify-content:flex-end;padding:2px 12px;background:var(--main);border-bottom:3px solid var(--trim);color:#fff;font-size:13px}
   .ticket .no{display:flex;justify-content:space-between;gap:8px;padding:4px 12px 0;font-size:17px}
   .ticket .by{padding:0 12px}
   .ticket .no{align-items:baseline}
   .ticket .zoom{font-size:13px;color:var(--mid)}
+  @media(max-width:374px){.ticket .co{padding:2px 8px;font-size:11px}}
   .ticket .no b{white-space:nowrap}
   html:not(.wide) .side:has(#tool) .no{flex-wrap:wrap}
   html:not(.wide) .side:has(#tool) .zoom{order:3;flex-basis:100%}
   .ticket:hover{background:var(--pale)}
   .jet{width:1em;height:1em;flex:none}
+  /* 開票航空：兩家同一個小飛機、同樣大小，只換名稱和顏色 */
+  .co{display:flex;align-items:center;gap:.4em;line-height:1.3;white-space:nowrap}
+  .co b{font-weight:700}
+  .co span{min-width:11.8em;font-size:.82em;letter-spacing:.03em}
+  .plane{width:1.9em;height:1.1em;flex:none}
   .by{display:block;font-size:11px;line-height:1.6;color:var(--soft)}
   /* 放大的票卡：大小都跟著字級走，--cut是半圓缺口 */
   #big{width:fit-content;height:fit-content;max-width:none;max-height:none;margin:auto;padding:0;border:0;background:none;overflow:visible}
@@ -136,8 +144,14 @@ const BOARD_ON = true;
   .pass .main,.pass .stub{display:flex;flex-direction:column;background:#fff;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
   .pass .main{position:relative;width:29em;border-radius:.8em 0 0 .8em;-webkit-mask-image:radial-gradient(circle at 100% 0,#0000 var(--cut),#000 calc(var(--cut) + .5px)),radial-gradient(circle at 100% 100%,#0000 var(--cut),#000 calc(var(--cut) + .5px));mask-image:radial-gradient(circle at 100% 0,#0000 var(--cut),#000 calc(var(--cut) + .5px)),radial-gradient(circle at 100% 100%,#0000 var(--cut),#000 calc(var(--cut) + .5px));-webkit-mask-size:100% 51%;mask-size:100% 51%;-webkit-mask-position:top,bottom;mask-position:top,bottom}
   .pass .stub{width:13.5em;border-left:.14em dashed #8FA6C8;border-radius:0 .8em .8em 0;-webkit-mask-image:radial-gradient(circle at 0 0,#0000 var(--cut),#000 calc(var(--cut) + .5px)),radial-gradient(circle at 0 100%,#0000 var(--cut),#000 calc(var(--cut) + .5px));mask-image:radial-gradient(circle at 0 0,#0000 var(--cut),#000 calc(var(--cut) + .5px)),radial-gradient(circle at 0 100%,#0000 var(--cut),#000 calc(var(--cut) + .5px));-webkit-mask-size:100% 51%;mask-size:100% 51%;-webkit-mask-position:top,bottom;mask-position:top,bottom}
-  .pass .strip{display:flex;justify-content:space-between;align-items:baseline;padding:.45em 1.4em;background:var(--navy);color:#fff}
-  .pass .strip span{font-size:.75em;letter-spacing:.14em}
+  .pass .strip{display:flex;justify-content:space-between;align-items:baseline;padding:.45em 1.4em;background:var(--main);border-bottom:.28em solid var(--trim);color:#fff}
+  .pass .strip{align-items:center;height:2.900em;white-space:nowrap}
+  .pass .strip>div:first-child span{margin-left:.7em;font-size:.68em;letter-spacing:.1em}
+  .pass .co{display:grid;grid-template-columns:auto minmax(7.4em,auto);gap:0 .5em;line-height:1.2}
+  .pass .co .plane{grid-row:1/3}
+  .pass .co span{min-width:0;font-size:.62em}
+  .pass .stub .strip{padding:.45em 1em}
+  .pass .stub .co{font-size:.82em}
   .pass .way{display:flex;align-items:center;justify-content:space-between;padding:.7em 1.6em .3em}
   .pass .way b{display:block;font-size:3.300em;line-height:1;letter-spacing:.02em}
   .pass .way span{font-size:.95em;font-weight:700}
@@ -158,7 +172,8 @@ const BOARD_ON = true;
   html:not(.wide) .pass .stub{width:auto;border-left:0;border-top:.14em dashed #8FA6C8;border-radius:0 0 .8em .8em;-webkit-mask-image:radial-gradient(circle at 0 0,#0000 var(--cut),#000 calc(var(--cut) + .5px)),radial-gradient(circle at 100% 0,#0000 var(--cut),#000 calc(var(--cut) + .5px));mask-image:radial-gradient(circle at 0 0,#0000 var(--cut),#000 calc(var(--cut) + .5px)),radial-gradient(circle at 100% 0,#0000 var(--cut),#000 calc(var(--cut) + .5px));-webkit-mask-size:51% 100%;mask-size:51% 100%;-webkit-mask-position:left,right;mask-position:left,right}
   html:not(.wide) .pass .cells{grid-template-columns:1fr 1fr}
   html:not(.wide) .pass .stub .cells{grid-template-columns:repeat(3,1fr);padding:.3em 1.6em}
-  html:not(.wide) .pass .stub .strip{display:none}
+  html:not(.wide) .pass .stub .strip{height:2.200em;padding:.3em 1.4em}
+  html:not(.wide) .pass .main .strip>div:first-child span{display:block;margin:0;font-size:.55em}
   html:not(.wide) .pass .by{padding-top:.6em}
   html:not(.wide) .pass .code{padding:.4em 1.6em .8em}
   .leg{display:flex;justify-content:space-between;gap:10px}
@@ -393,6 +408,7 @@ const BOARD_ON = true;
   .low .head{min-height:28px}
   .low .side{width:190px;gap:4px}
   .low .side:has(.ticket){width:264px}
+  .low .ticket{padding-bottom:2px;line-height:1.2}.low .ticket .co{padding:1px 12px;border-bottom-width:2px}.low .ticket .go{padding-top:0;font-size:17px}.low .ticket .no{padding-top:0;font-size:15px}
   .low .side .opt,.low .side .next{min-height:42px;padding:4px 10px;font-size:17px}
   .low .choices.list{flex-direction:row;align-self:center;margin:0;justify-content:center}
   .low .choices.list>*{min-width:120px}
@@ -663,7 +679,7 @@ function face(g, mood, blink, side, sweatLeft, hat) {
   else g.rect(m - 2, 45, 4, 1, "#9C4A48").rect(m - 3, 44, 1, 1, "#9C4A48").rect(m + 2, 44, 1, 1, "#9C4A48");
 }
 
-function sprite(kind, {view = "front", pose = "", mood = "ok", step = 0, blink = false, bag, breath = false, headset = false} = {}) {
+function sprite(kind, {view = "front", pose = "", mood = "ok", step = 0, blink = false, bag, breath = false, headset = false, band} = {}) {
   const c = bag === undefined ? CAST[kind] : {...CAST[kind], case: bag}, g = new Grid(PW, PH), side = view === "side", shoe = c.shoe || SHOE, walk = pose === "walk";
   const raised = ["ticket", "phone", "wave", "show", "clap"].includes(pose), left = raised || !!c.bag, reach = pose === "reach";
   const swing = walk ? [9, 0, -9, 0][step] : 0, lift = walk ? [0, 4, 0, 4][step] : 0, up = walk && step % 2 ? -1 : 0;
@@ -747,7 +763,7 @@ function sprite(kind, {view = "front", pose = "", mood = "ok", step = 0, blink =
     if (pose === "clap") { const d = step ? 3 : 10; [-1, 1].forEach(k => { arm([[CX + k * 11, 56], [CX + k * 17, 65], [CX + k * (d + 3), 63]]); hand(CX + k * d, 61); }); }
     if (pose === "wave") { const w = step % 2 ? 4 : 0; arm([[sx, 57], [sx + 11, 54], [sx + 14 + w, 42]]); hand(sx + 15 + w, 37); }
     if (pose === "phone") { arm([[sx, 58], [sx + 12, 62], [sx + 9, 49]]); g.part(q => q.poly([[sx + 5, 32], [sx + 11, 31], [sx + 12, 47], [sx + 6, 48]], "#3A4258")).rect(sx + 10, 34, 1, 10, "#8FB9E6"); hand(sx + 9, 45); }
-    if (pose === "ticket") { arm([[sx, 58], [sx + 7, 67], [sx + 11, 62]]); g.part(q => q.rect(sx + 5, 44, 23, 15, "#FFFFFF"), {shade: false}); g.rect(sx + 5, 44, 23, 4, "#4C8BD0").rect(sx + 8, 50, 8, 2, "#33294A").rect(sx + 8, 54, 12, 1, "#9DB4D0").rect(sx + 22, 48, 1, 2, "#9DB4D0").rect(sx + 22, 51, 1, 2, "#9DB4D0").rect(sx + 22, 54, 1, 2, "#9DB4D0"); hand(sx + 12, 60); }
+    if (pose === "ticket") { arm([[sx, 58], [sx + 7, 67], [sx + 11, 62]]); g.part(q => q.rect(sx + 5, 44, 23, 15, "#FFFFFF"), {shade: false}); g.rect(sx + 5, 44, 23, 3, band ? band.main : "#4C8BD0").rect(sx + 5, 47, 23, 1, band ? band.trim : "#4C8BD0").rect(sx + 8, 50, 8, 2, "#33294A").rect(sx + 8, 54, 12, 1, "#9DB4D0").rect(sx + 22, 48, 1, 2, "#9DB4D0").rect(sx + 22, 51, 1, 2, "#9DB4D0").rect(sx + 22, 54, 1, 2, "#9DB4D0"); hand(sx + 12, 60); }
     if (pose === "show") { arm([[sx, 58], [sx + 8, 65], [sx + 13, 60]]); g.part(q => q.rect(sx + 10, 41, 12, 18, "#3A4258"), {shade: false}); g.rect(sx + 12, 43, 8, 13, "#D9E8F7").rect(sx + 13, 45, 6, 2, "#4C8BD0").rect(sx + 13, 49, 6, 1, "#9DB4D0").rect(sx + 13, 52, 4, 1, "#9DB4D0"); hand(sx + 14, 60); }
   }
   if (breath) for (let y = 72; y > 0; y--) for (let x = 0; x < PW; x++) g.d[y * PW + x] = g.d[(y - 1) * PW + x]; // 呼吸的時候上半身往下一點點
@@ -810,10 +826,10 @@ function paste(img, x, y, w, h) {
   ctx.imageSmoothingEnabled = true; ctx.drawImage(big, x, y, w, h);
 }
 // 人物，x是中間、y是腳底，who是CAST裡的名字
-function person(x, y, {who, view: side = "front", pose = "", face = "ok", walk = 0, flip = false, bag: box, headset = false, k = 1, up = 0, beat = 5} = {}) {
+function person(x, y, {who, view: side = "front", pose = "", face = "ok", walk = 0, flip = false, bag: box, headset = false, band, k = 1, up = 0, beat = 5} = {}) {
   x = Math.round(x); y = Math.round(y);
   if (walk) { side = "side"; pose = "walk"; }
-  const o = {view: side, pose, mood: face, bag: box, headset, blink: (now + x) % 4 < .15, breath: !walk && Math.sin(now * 2 + x) > .6,
+  const o = {view: side, pose, mood: face, bag: box, headset, band, blink: (now + x) % 4 < .15, breath: !walk && Math.sin(now * 2 + x) > .6,
     step: walk ? Math.floor(now * 7) % 4 : pose === "wave" ? Math.floor(now * 5) % 2 : pose === "clap" ? Math.floor(now * beat + x) % 2 : 0};
   glow(.2, () => r(x - 10 * k, y - 1, 20 * k, 2, "#000"));
   const img = picture(who + JSON.stringify(o), () => sprite(who, o));
@@ -1055,7 +1071,7 @@ const SCENE = {
     if (!tall) { windowAt(18, Math.max(T + 12, G - 92), 58, 46, true); shelf(W - 58, G - 86); desk(W - 110, false); delete spots.pc; r(8, G - 22, 60, 20, "#4A6DAA"); r(8, G - 22, 60, 3, "#6B8DC6"); r(8, G - 34, 8, 34, "#6A4C40"); r(17, G - 28, 22, 7, "#DCE8F6"); }
     else { r(0, G - 22, 48, 20, "#4A6DAA"); r(0, G - 22, 48, 3, "#6B8DC6"); r(2, G - 28, 22, 7, "#DCE8F6"); r(W - 40, G - 24, 40, 4, "#8A6350"); r(W - 36, G - 20, 4, 20, "#63463C"); halo(W - 18, G - 38, 30, "#FFD9B8", .1); r(W - 19, G - 42, 2, 18, NAVY); r(W - 28, G - 48, 20, 6, MID); }
     halo(W / 2, G - 40, 60, "#FFD9B8", .05);
-    me(W / 2, ground(), {pose: "ticket"});
+    me(W / 2, ground(), {pose: "ticket", band: LOOK[seller(act[0])]}); // 手上的票跟票卡同一個顏色
     if (!tall) { plant(18, H + 3, 1.6, "#142243", "#0F1B38"); plant(W - 18, H + 3, 1.4, "#142243", "#0F1B38"); }
     if (names3) bubbles(names3, false);
   },
@@ -1246,21 +1262,26 @@ function show(o) {
 }
 
 const legs = no => `<div class="leg"><div><small>航班</small><b>${no}</b></div><div><small>路線</small><b>桃園→香港</b></div><div><small>起飛</small><b>${FLIGHT[no].time}</b></div></div>`;
-// 機票：兩趟長得一樣，都是深藍和白色，執飛資訊只有角落一行英文
+// 機票：兩趟排版一樣，上面的橫條是開票航空的名稱和代表色，執飛資訊只有角落一行英文
 const ENGLISH = {[EVA]: "EVA AIR", [HKA]: "HONG KONG AIRLINES"};
 const by = i => `<small class="by">OPERATED BY ${ENGLISH[FLIGHT[S.order[i]].fly]}</small>`;
 const JET = '<svg class="jet" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M22.5 12c0-.9-.9-1.6-2-1.6h-5.3L9.6 2H7.3l2.8 8.4H5L3.2 8H1.5l1.2 4-1.2 4h1.7L5 13.6h5.1L7.3 22h2.3l5.6-8.400h5.300c1.100 0 2-.7 2-1.600z"/></svg>';
+// 自己畫的通用小飛機，兩家共用，不是任何一家的商標
+const PLANE_ICON = '<svg class="plane" viewBox="0 0 38 22" fill="currentColor" aria-hidden="true"><path d="M2 3h5l5 6h17q7 0 7 3.500T29 16H11Q6 16 4.500 11z"/><path d="M16 14h7l-7 7h-4z"/></svg>';
+const seller = i => FLIGHT[S.order[i]].sell;
+const co = i => `<span class="co">${PLANE_ICON}<b>${seller(i)}</b><span>${ENGLISH[seller(i)]}</span></span>`;
+const paintOf = i => `style="--main:${LOOK[seller(i)].main};--trim:${LOOK[seller(i)].trim}"`;
 const BARS = [2, 1, 1, 3, 1, 2, 1, 1, 2, 3, 1, 1, 2, 1, 3, 1, 1, 2, 2, 1, 1, 3, 1, 2, 1, 1]; // 裝飾用的假條碼，掃不出東西
 const bars = `<svg class="bars" viewBox="0 0 66 20" preserveAspectRatio="none" aria-hidden="true">${BARS.map((w, i) => `<rect x="${BARS.slice(0, i).reduce((a, b) => a + b + 1, 0)}" width="${w}" height="20"/>`).join("")}</svg>`;
 function pass(i) {
   const no = S.order[i], cell = (t, v, real) => `<div><small>${t}${real ? "" : "<i>示意</i>"}</small><b>${v}</b></div>`;
   const name = cell("旅客姓名", esc(myName())), day = cell("日期", "1月15日"), door = cell("登機門", "B6"), seat = cell("座位", "12A"), flight = cell("航班", no, 1), time = cell("起飛時間", FLIGHT[no].time, 1);
-  return `<div class="pass"><div class="main"><div class="strip"><b>登機證</b><span>BOARDING PASS</span></div>
+  return `<div class="pass" ${paintOf(i)}><div class="main"><div class="strip"><div><b>登機證</b><span>BOARDING PASS</span></div>${co(i)}</div>
     <div class="way"><div><small>出發</small><b>TPE</b><span>桃園</span></div>${JET}<div><small>抵達</small><b>HKG</b><span>香港</span></div></div>
     <div class="cells">${name}${flight}${day}${time}${door}${seat}</div>${by(i)}</div>
-    <div class="stub"><div class="strip"><b>票根</b></div><p>TPE ${JET} HKG</p><div class="cells">${flight}${time}${seat}</div><div class="code">${bars}<small>條碼<i>示意</i></small></div></div></div>`;
+    <div class="stub"><div class="strip"><b>票根</b>${co(i)}</div><p>TPE ${JET} HKG</p><div class="cells">${flight}${time}${seat}</div><div class="code">${bars}<small>條碼<i>示意</i></small></div></div></div>`;
 }
-const ticket = i => `<button type="button" class="ticket" id="tk" aria-label="放大機票，${S.order[i]}，桃園到香港，${FLIGHT[S.order[i]].time}起飛"><span class="go"><b>TPE</b>${JET}<b>HKG</b></span><span class="no"><b>${S.order[i]}</b><small class="zoom">點一下放大</small><b>${FLIGHT[S.order[i]].time}</b></span>${by(i)}</button>`;
+const ticket = i => `<button type="button" class="ticket" id="tk" ${paintOf(i)} aria-label="放大機票，${seller(i)}，${S.order[i]}，桃園到香港，${FLIGHT[S.order[i]].time}起飛">${co(i)}<span class="go"><b>TPE</b>${JET}<b>HKG</b></span><span class="no"><b>${S.order[i]}</b><small class="zoom">點一下放大</small><b>${FLIGHT[S.order[i]].time}</b></span>${by(i)}</button>`;
 function openTicket(i) { const d = $("#big"); d.innerHTML = `<button type="button" aria-label="收回機票">${pass(i)}<span>再點一下收回</span></button>`; d.firstChild.onclick = () => d.close(); d.showModal(); }
 const nextBtn = t => `<button type="button" class="next" id="ok">${t}</button>`;
 const two = (id, a, b) => `<button type="button" class="opt" id="${id}">${a}</button><button type="button" class="opt" id="no">${b}</button>`;
